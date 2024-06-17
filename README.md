@@ -20,7 +20,7 @@ git submodule update --init --recursive
 You should then edit the build.sh file and replace ```--tag richarvey/mastodon-bird-ui:$mastodon_version --tag richarvey/mastodon-bird-ui:latest``` with the details of your own docker repository. Then you just need to run:
 
 ```bash
-./bash
+./build.sh
 ```
 
 This script will download the theme and patch the locales file to display the options for choice, then build and push the docker images to your own repo.
