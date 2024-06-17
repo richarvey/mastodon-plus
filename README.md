@@ -104,7 +104,7 @@ services:
 
   web:
     build: .
-    image: ghcr.io/mastodon/mastodon:v4.2.9
+    image: richarvey/mastodon-bird-ui:latest
     restart: always
     env_file: .env.production
     command: bundle exec puma -C config/puma.rb
