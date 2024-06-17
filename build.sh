@@ -45,7 +45,7 @@ echo -e "@import 'application';\n@import 'mastodon-bird-ui/layout-single-column.
 echo -e "default: styles/mastodon-bird-ui-dark.scss\nmastodon-bird-ui-light: styles/mastodon-bird-ui-light.scss\nmastodon-bird-ui-contrast: styles/mastodon-bird-ui-contrast.scss\nmastodon-dark: styles/application.scss\nmastodon-light: styles/mastodon-light.scss\ncontrast: styles/contrast.scss" > config/themes.yml
 
 # Patch the locales this will loop thtough more as we add them
-for i in `ls ../patches/` ; do patch -N config/locales/"${i/diff/yml}" < ../patches/$i ; done
+for i in `ls ../diffs/` ; do patch -N config/locales/"${i/diff/yml}" < ../diffs/$i ; done
 
 # Build the images for multiple architectures
 docker buildx build --platform linux/amd64,linux/arm64 --push -t richarvey/mastodon-bird-ui:$mastodon_version .
