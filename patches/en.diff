@@ -1,0 +1,19 @@
+--- mastodon/config/locales/en.yml	2024-06-17 17:21:11.527756697 +0000
++++ en.yml	2024-06-17 17:24:46.506720584 +0000
+@@ -1736,9 +1736,13 @@
+   tags:
+     does_not_match_previous_name: does not match the previous name
+   themes:
+-    contrast: Mastodon (High contrast)
+-    default: Mastodon (Dark)
+-    mastodon-light: Mastodon (Light)
++     contrast: Mastodon (High contrast)
++     default: Mastodon Bird UI (Dark)
++     mastodon-bird-ui-dark: Mastodon Bird UI (Dark)
++     mastodon-bird-ui-light: Mastodon Bird UI (Light)
++     mastodon-bird-ui-contrast: Mastodon Bird UI (High contrast)
++     mastodon-light: Mastodon (Light)
++     mastodon-dark: Mastodon (Dark)
+   time:
+     formats:
+       default: "%b %d, %Y, %H:%M"
