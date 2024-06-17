@@ -47,13 +47,13 @@ echo -e "default: styles/mastodon-bird-ui-dark.scss\nmastodon-bird-ui-light: sty
 # Patch the locales this will loop thtough more as we add them
 for i in `ls ../diffs/` ; do patch -N config/locales/"${i/diff/yml}" < ../diffs/$i ; done
 
-# Build the images for multiple architectures
-docker buildx build --platform linux/amd64,linux/arm64 --push -t richarvey/mastodon-bird-ui:$mastodon_version .
-
+# If the main branch of the repo build tagged version and latest image
+cd ../
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 if [[ "$BRANCH" == "main" ]]; then
-  echo 'main branch';
+  echo 'Main branch';
   # Build the images for multiple architectures
-  docker buildx build --platform linux/amd64,linux/arm64 --push --tag richarvey/mastodon-bird-ui:$mastodon_version --tag richarvey/mastodon-bird-ui .
+  cd mastodon
+  docker buildx build --platform linux/amd64,linux/arm64 --push --tag richarvey/mastodon-bird-ui:$mastodon_version --tag richarvey/mastodon-bird-ui:latest . ;
 fi
 
