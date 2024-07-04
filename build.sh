@@ -8,6 +8,8 @@ mastodon_version=`curl -sL https://api.github.com/repos/mastodon/mastodon/releas
 
 # Change to the main repo
 cd mastodon
+git stash
+git checkout stable-4.2
 
 export MASTODON_VERSION_FOR_BIRD_UI="main"
 
