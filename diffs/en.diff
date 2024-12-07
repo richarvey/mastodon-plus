@@ -1,6 +1,6 @@
---- mastodon/config/locales/en.yml	2024-10-08 19:09:07.372311428 +0100
-+++ en.yml	2024-10-08 19:15:36.167324037 +0100
-@@ -1801,8 +1801,11 @@
+--- mastodon/config/locales/en.yml	2024-12-03 19:17:50.609564901 +0000
++++ en.yml	2024-12-03 19:21:29.652049967 +0000
+@@ -1804,8 +1804,11 @@
      does_not_match_previous_name: does not match the previous name
    themes:
      contrast: Mastodon (High contrast)

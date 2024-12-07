@@ -1,18 +1,18 @@
---- mastodon/config/locales/fi.yml	2024-10-08 19:09:07.376311904 +0100
-+++ fi.yml	2024-10-08 19:15:03.228826466 +0100
-@@ -1799,9 +1799,12 @@
+--- mastodon/config/locales/fi.yml	2024-12-03 19:17:50.609564901 +0000
++++ fi.yml	2024-12-03 19:22:00.660803451 +0000
+@@ -1802,9 +1802,12 @@
    tags:
      does_not_match_previous_name: ei vastaa edellistä nimeä
    themes:
 -    contrast: Mastodon (suuri kontrasti)
 -    default: Mastodon (tumma)
 -    mastodon-light: Mastodon (vaalea)
-+    contrast: Mastodon (High contrast)
-+    default: Mastodon Bird UI (Dark)
-+    mastodon-bird-ui-light: Mastodon Bird UI (Light)
-+    mastodon-bird-ui-contrast: Mastodon Bird UI (High contrast)
-+    mastodon-light: Mastodon (Light)
-+    mastodon-dark: Mastodon (Dark)
++    contrast: Mastodon (Korkea kontrasti)
++    default: Mastodon Bird UI (Tumma)
++    mastodon-bird-ui-light: Mastodon Bird UI (Vaalea)
++    mastodon-bird-ui-contrast: Mastodon Bird UI (Korkea kontrasti)
++    mastodon-light: Mastodon (Vaalea)
++    mastodon-dark: Mastodon (Tumma)
      system: Automaattinen (käytä järjestelmän teemaa)
    time:
      formats:
