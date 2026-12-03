@@ -47,7 +47,7 @@ Every tag is multi-arch: Docker pulls the right architecture automatically.
 > updated. Change the image name to `richarvey/mastodon-plus`. One difference:
 > stock Mastodon is now the default theme, so anyone who used Bird UI picks
 > "Mastodon Bird UI" once in **Preferences > Appearance**, or you make it the
-> server default (see [Mastodon Bird UI](#mastodon-bird-ui-by-rolle) below).
+> server default (see [Choosing the default theme](#choosing-the-default-theme) below).
 
 ## What's included
 
@@ -77,10 +77,20 @@ rolle's script names the themes in English and Finnish. The build gives every
 other language the English names too, so no language ends up with two themes
 both called "Mastodon".
 
-To make Bird UI the default for your whole server, choose it as the theme in
-**Administration > Server settings > Appearance**; no rebuild needed. That
-setting applies to logged-out pages and to anyone who hasn't picked a theme;
-each user's own choice wins once they're logged in.
+#### Choosing the default theme
+
+Admins can change the server's default theme in **Administration > Server
+settings > Appearance**, for example to make Mastodon Bird UI the default.
+It takes effect straight away, with no rebuild or restart, and sets the theme
+for:
+
+- **screens people see when not logged in**: the sign-in and sign-up pages,
+  the about page, and public profiles and posts
+- **users who haven't picked a theme** in Preferences
+
+Users who have picked a theme keep their own choice once they log in. So with
+Bird UI as the server default, someone who prefers stock Mastodon sees Bird UI
+on the sign-in page and their own choice after logging in.
 
 ### Our patches
 
