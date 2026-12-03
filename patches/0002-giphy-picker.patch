@@ -13,11 +13,13 @@ The chosen GIF becomes an ordinary attachment (Mastodon shows it as a
 looping "GIF" video), so it federates and displays everywhere. Optional
 GIPHY_RATING (g, pg, pg-13, r; default pg-13). Rate limited per user.
 Browsers load GIPHY preview images directly, so when enabled the CSP gains
-https://*.giphy.com in img-src, and in connect-src because Mastodon's
-service worker re-fetches images itself.
+https://*.giphy.com (img-src, and connect-src). Mastodon's service worker
+lets *.giphy.com requests through untouched: otherwise it re-fetches them
+under the policy it was installed with, and previews show as broken.
 
 Existing files touched: footer.tsx (the button), initial_state_serializer.rb
-(tells the web app whether GIPHY is on). Everything else is new files.
+(tells the web app whether GIPHY is on), service_worker/caching.ts (skip
+GIPHY). Everything else is new files.
 
 License: MIT (mastodon-plus patch), Copyright (c) 2026 Ric Harvey.
 Mastodon itself, and so the patched result, is AGPL-3.0-or-later.
@@ -502,6 +504,22 @@ index 0000000..c7d27f8
 +    </MenuCard>
 +  );
 +};
+diff --git a/app/javascript/mastodon/service_worker/caching.ts b/app/javascript/mastodon/service_worker/caching.ts
+index 304f028..347ac9a 100644
+--- a/app/javascript/mastodon/service_worker/caching.ts
++++ b/app/javascript/mastodon/service_worker/caching.ts
+@@ -22,6 +22,11 @@ export function handleFetch(event: FetchEvent) {
+     return;
+   }
+ 
++  // mastodon-plus GIF picker: GIPHY previews load as plain images.
++  if (url.hostname.endsWith('.giphy.com')) {
++    return;
++  }
++
+   if (url.pathname === '/auth/sign_out') {
+     event.respondWith(handleLogout(event));
+   } else if (/intl\/.*\.js$/.test(url.pathname)) {
 diff --git a/app/lib/giphy_client.rb b/app/lib/giphy_client.rb
 new file mode 100644
 index 0000000..cd54f76
