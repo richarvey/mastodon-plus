@@ -1,0 +1,679 @@
+GIF picker in the composer, powered by GIPHY
+
+Enabled only when GIPHY_API_KEY is set in the environment; without it this
+patch changes nothing visible. Adds a GIF button next to the emoji picker.
+Searching and attaching go through two new Mastodon API endpoints, so the
+key never reaches browsers:
+
+  GET  /api/v1/giphy/search?q=&offset=&lang=   trending when q is blank
+  POST /api/v1/giphy/gifs/:id/attach           server downloads the GIF (MP4)
+                                               and creates a media attachment
+
+The chosen GIF becomes an ordinary attachment (Mastodon shows it as a
+looping "GIF" video), so it federates and displays everywhere. Optional
+GIPHY_RATING (g, pg, pg-13, r; default pg-13). Rate limited per user.
+Browsers load GIPHY preview images directly, so the CSP gains
+https://*.giphy.com for images when enabled.
+
+Existing files touched: footer.tsx (the button), initial_state_serializer.rb
+(tells the web app whether GIPHY is on). Everything else is new files.
+diff --git a/app/controllers/api/v1/giphy_controller.rb b/app/controllers/api/v1/giphy_controller.rb
+new file mode 100644
+index 0000000..aeaa10b
+--- /dev/null
++++ b/app/controllers/api/v1/giphy_controller.rb
+@@ -0,0 +1,36 @@
++# frozen_string_literal: true
++
++# GIF picker endpoints (docker-mastodon-bird-ui patch). Only for composing,
++# so both need the same scope as uploading media.
++class Api::V1::GiphyController < Api::BaseController
++  before_action -> { doorkeeper_authorize! :write, :'write:media' }
++  before_action :require_user!
++  before_action :require_giphy!
++
++  # GET /api/v1/giphy/search?q=&offset=&lang=
++  def search
++    render json: GiphyClient.new.search(params[:q], offset: params[:offset], lang: params[:lang])
++  rescue GiphyClient::Error => e
++    giphy_error(e, 502)
++  end
++
++  # POST /api/v1/giphy/gifs/:id/attach
++  # Responds like POST /api/v2/media: 200 when ready, 202 while processing.
++  def attach
++    media_attachment = GiphyClient.new.attach(params[:id], current_account)
++    render json: media_attachment, serializer: REST::MediaAttachmentSerializer, status: media_attachment.not_processed? ? 202 : 200
++  rescue GiphyClient::Error => e
++    giphy_error(e, 422)
++  end
++
++  private
++
++  def require_giphy!
++    not_found unless GiphyClient.enabled?
++  end
++
++  def giphy_error(error, status)
++    Rails.logger.warn "GIPHY: #{error.message}"
++    render json: { error: I18n.t('giphy.error', default: 'GIPHY is not available right now. Please try again.') }, status:
++  end
++end
+diff --git a/app/javascript/mastodon/features/compose/components/footer.tsx b/app/javascript/mastodon/features/compose/components/footer.tsx
+index 6f89f48..f24a493 100644
+--- a/app/javascript/mastodon/features/compose/components/footer.tsx
++++ b/app/javascript/mastodon/features/compose/components/footer.tsx
+@@ -23,6 +23,7 @@ import {
+ 
+ import classes from '../styles.module.scss';
+ 
++import { GiphyPickerButton } from './giphy';
+ import {
+   selectComposeAttachments,
+   selectComposeCharsCount,
+@@ -66,6 +67,8 @@ export const ComposeFooter: React.FC<{ onEmojiPick: OnEmojiPick }> = ({
+ 
+       <EmojiPickerButton onPick={onEmojiPick} />
+ 
++      <GiphyPickerButton disabled={hasQuote} />
++
+       <IconButton
+         size='sm'
+         icon={ChartBarHorizontalIcon}
+diff --git a/app/javascript/mastodon/features/compose/components/giphy.module.scss b/app/javascript/mastodon/features/compose/components/giphy.module.scss
+new file mode 100644
+index 0000000..168857c
+--- /dev/null
++++ b/app/javascript/mastodon/features/compose/components/giphy.module.scss
+@@ -0,0 +1,92 @@
++// GIF picker (docker-mastodon-bird-ui patch). Theme tokens only, so it
++// follows the stock Mastodon themes and Mastodon Bird UI alike.
++
++div.root {
++  position: relative;
++  z-index: 2;
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
++  width: min(340px, calc(100vw - 24px));
++  height: min(440px, 60vh);
++  padding: 8px;
++}
++
++.results {
++  flex: 1;
++  min-height: 0;
++  overflow-y: auto;
++  overscroll-behavior: contain;
++}
++
++.grid {
++  columns: 2;
++  column-gap: 6px;
++}
++
++.item {
++  display: block;
++  width: 100%;
++  margin: 0 0 6px;
++  padding: 0;
++  border: 0;
++  border-radius: 6px;
++  overflow: hidden;
++  background: var(--color-bg-secondary);
++  cursor: pointer;
++  break-inside: avoid;
++
++  img {
++    display: block;
++    width: 100%;
++    height: auto;
++  }
++
++  &:hover img {
++    opacity: 0.85;
++  }
++
++  &:focus-visible {
++    outline: 2px solid var(--color-text-brand);
++    outline-offset: 2px;
++  }
++}
++
++.status {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  margin: 0;
++  padding: 24px 8px;
++  color: var(--color-text-secondary);
++  text-align: center;
++}
++
++.more {
++  display: block;
++  width: 100%;
++  margin-top: 4px;
++  padding: 8px;
++  border: 1px solid var(--color-border-primary);
++  border-radius: 6px;
++  background: transparent;
++  color: var(--color-text-primary);
++  font: inherit;
++  cursor: pointer;
++
++  &:hover,
++  &:focus-visible {
++    background: var(--color-bg-secondary);
++  }
++}
++
++.attribution {
++  align-self: flex-end;
++  font-size: 12px;
++  color: var(--color-text-secondary);
++  text-decoration: none;
++
++  &:hover {
++    text-decoration: underline;
++  }
++}
+diff --git a/app/javascript/mastodon/features/compose/components/giphy.tsx b/app/javascript/mastodon/features/compose/components/giphy.tsx
+new file mode 100644
+index 0000000..519339c
+--- /dev/null
++++ b/app/javascript/mastodon/features/compose/components/giphy.tsx
+@@ -0,0 +1,304 @@
++// GIF picker for the composer (docker-mastodon-bird-ui patch).
++//
++// Shown only when the server has GIPHY_API_KEY set. Searching and attaching
++// go through Mastodon's own API, so the key never reaches the browser; the
++// chosen GIF becomes an ordinary media attachment.
++
++import { useCallback, useEffect, useRef, useState } from 'react';
++
++import { defineMessages, FormattedMessage, useIntl } from 'react-intl';
++
++import { GifIcon } from '@phosphor-icons/react';
++
++import {
++  uploadComposeFail,
++  uploadComposeProcessing,
++  uploadComposeRequest,
++  uploadComposeSuccess,
++} from '@/mastodon/actions/compose';
++import api from '@/mastodon/api';
++import type { ApiMediaAttachmentJSON } from '@/mastodon/api_types/media_attachments';
++import { IconButton } from '@/mastodon/components/button';
++import { CircularProgress } from '@/mastodon/components/circular_progress';
++import { TextInput } from '@/mastodon/components/form_fields';
++import { MenuCard } from '@/mastodon/components/menu/card';
++import type { PopoverChildProps } from '@/mastodon/components/popover';
++import { Popover } from '@/mastodon/components/popover';
++import { useToggle } from '@/mastodon/hooks/useToggle';
++import { autoPlayGif, initialState } from '@/mastodon/initial_state';
++import type { AppDispatch } from '@/mastodon/store';
++import { useAppDispatch, useAppSelector } from '@/mastodon/store';
++
++import classes from './giphy.module.scss';
++import { selectComposeAttachments } from './selectors';
++
++interface GiphyResult {
++  id: string;
++  title: string;
++  width: number;
++  height: number;
++  preview_url: string;
++  still_url: string | null;
++}
++
++interface GiphySearchResponse {
++  results: GiphyResult[];
++  next_offset: number | null;
++}
++
++const messages = defineMessages({
++  button: { id: 'giphy.button', defaultMessage: 'Add a GIF' },
++  search: { id: 'giphy.search', defaultMessage: 'Search GIPHY' },
++});
++
++const giphyEnabled = !!(
++  initialState?.meta as { giphy_enabled?: boolean } | undefined
++)?.giphy_enabled;
++
++const giphyLang = (initialState?.meta.locale ?? 'en').slice(0, 2).toLowerCase();
++
++// Same outcome as uploading a file: the attachment lands in the composer,
++// polling while the server is still converting it.
++const attachGif = (id: string) => (dispatch: AppDispatch) => {
++  dispatch(uploadComposeRequest());
++
++  api()
++    .post<ApiMediaAttachmentJSON>(
++      `/api/v1/giphy/gifs/${encodeURIComponent(id)}/attach`,
++    )
++    .then(({ status, data }) => {
++      if (status === 200) {
++        dispatch(uploadComposeSuccess(data, undefined));
++        return;
++      }
++
++      dispatch(uploadComposeProcessing());
++      let tryCount = 1;
++
++      const poll = () => {
++        api()
++          .get<ApiMediaAttachmentJSON>(`/api/v1/media/${data.id}`)
++          .then((response) => {
++            if (response.status === 200) {
++              dispatch(uploadComposeSuccess(response.data, undefined));
++            } else if (response.status === 206) {
++              const retryAfter = (Math.log2(tryCount) || 1) * 1000;
++              tryCount += 1;
++              setTimeout(poll, retryAfter);
++            }
++          })
++          .catch((error: unknown) => dispatch(uploadComposeFail(error)));
++      };
++
++      poll();
++    })
++    .catch((error: unknown) => dispatch(uploadComposeFail(error)));
++};
++
++const selectCanAttach = (
++  state: Parameters<typeof selectComposeAttachments>[0],
++) => {
++  const attachments = selectComposeAttachments(state);
++  const pending = state.compose.get('pending_media_attachments') as number;
++  const max =
++    state.server.server.item?.configuration.statuses.max_media_attachments ?? 4;
++  const hasVideoOrAudio = attachments.some(
++    (attachment) => attachment.type === 'audio' || attachment.type === 'video',
++  );
++  return attachments.length + pending < max && !hasVideoOrAudio;
++};
++
++export const GiphyPickerButton: React.FC<{ disabled?: boolean }> = ({
++  disabled: disabledProp,
++}) => {
++  const intl = useIntl();
++  const [open, { onToggle, onFalse }] = useToggle();
++  const [target, setTarget] = useState<HTMLButtonElement | null>(null);
++  const canAttach = useAppSelector(selectCanAttach);
++
++  if (!giphyEnabled) {
++    return null;
++  }
++
++  return (
++    <>
++      <IconButton
++        size='sm'
++        icon={GifIcon}
++        ref={setTarget}
++        onClick={onToggle}
++        aria-expanded={open}
++        disabled={disabledProp || !canAttach}
++      >
++        {intl.formatMessage(messages.button)}
++      </IconButton>
++
++      <Popover
++        isOpen={open}
++        onClose={onFalse}
++        reference={target}
++        placement='top-start'
++        offset={4}
++      >
++        {({ props, placement }) => (
++          <GiphyDropdown onClose={onFalse} className={placement} {...props} />
++        )}
++      </Popover>
++    </>
++  );
++};
++
++const GiphyDropdown: React.FC<
++  { onClose: () => void; className?: string } & PopoverChildProps
++> = ({ onClose, className, ...props }) => {
++  const intl = useIntl();
++  const dispatch = useAppDispatch();
++
++  const [query, setQuery] = useState('');
++  const [results, setResults] = useState<GiphyResult[]>([]);
++  const [nextOffset, setNextOffset] = useState<number | null>(null);
++  const [loading, setLoading] = useState(true);
++  const [failed, setFailed] = useState(false);
++  const requestId = useRef(0);
++
++  const load = useCallback((q: string, offset: number) => {
++    const id = ++requestId.current;
++    setLoading(true);
++    setFailed(false);
++
++    api()
++      .get<GiphySearchResponse>('/api/v1/giphy/search', {
++        params: { q, offset, lang: giphyLang },
++      })
++      .then(({ data }) => {
++        if (id !== requestId.current) return; // a newer search replaced this one
++        setResults((prev) =>
++          offset === 0 ? data.results : [...prev, ...data.results],
++        );
++        setNextOffset(data.next_offset);
++        setLoading(false);
++      })
++      .catch(() => {
++        if (id !== requestId.current) return;
++        setFailed(true);
++        setLoading(false);
++      });
++  }, []);
++
++  // Trending on open, then search as the user types (debounced, to spare
++  // the GIPHY quota).
++  useEffect(() => {
++    const timer = setTimeout(
++      () => {
++        load(query.trim(), 0);
++      },
++      query ? 400 : 0,
++    );
++    return () => {
++      clearTimeout(timer);
++    };
++  }, [query, load]);
++
++  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
++    setQuery(e.target.value);
++  }, []);
++
++  const handleMore = useCallback(() => {
++    if (nextOffset !== null) load(query.trim(), nextOffset);
++  }, [load, query, nextOffset]);
++
++  const handlePick = useCallback(
++    (e: React.MouseEvent<HTMLButtonElement>) => {
++      const id = e.currentTarget.dataset.id;
++      if (!id) return;
++      onClose();
++      dispatch(attachGif(id));
++    },
++    [dispatch, onClose],
++  );
++
++  return (
++    <MenuCard
++      {...props}
++      className={`dropdown-animation ${classes.root} ${className ?? ''}`}
++    >
++      <TextInput
++        type='search'
++        value={query}
++        onChange={handleChange}
++        placeholder={intl.formatMessage(messages.search)}
++        aria-label={intl.formatMessage(messages.search)}
++        autoComplete='off'
++        autoFocus
++      />
++
++      <div className={classes.results}>
++        {results.length > 0 && (
++          <div className={classes.grid}>
++            {results.map((gif) => (
++              <button
++                key={gif.id}
++                type='button'
++                className={classes.item}
++                data-id={gif.id}
++                onClick={handlePick}
++                title={gif.title}
++              >
++                <img
++                  src={
++                    autoPlayGif || !gif.still_url
++                      ? gif.preview_url
++                      : gif.still_url
++                  }
++                  alt={gif.title}
++                  width={gif.width}
++                  height={gif.height}
++                  loading='lazy'
++                />
++              </button>
++            ))}
++          </div>
++        )}
++
++        {loading && (
++          <div className={classes.status}>
++            <CircularProgress size={32} strokeWidth={3} role='none' />
++          </div>
++        )}
++
++        {!loading && failed && (
++          <p className={classes.status}>
++            <FormattedMessage
++              id='giphy.error'
++              defaultMessage='GIPHY is not available right now. Please try again.'
++            />
++          </p>
++        )}
++
++        {!loading && !failed && results.length === 0 && (
++          <p className={classes.status}>
++            <FormattedMessage id='giphy.empty' defaultMessage='No GIFs found' />
++          </p>
++        )}
++
++        {!loading && nextOffset !== null && results.length > 0 && (
++          <button type='button' className={classes.more} onClick={handleMore}>
++            <FormattedMessage id='giphy.more' defaultMessage='Load more' />
++          </button>
++        )}
++      </div>
++
++      <a
++        className={classes.attribution}
++        href='https://giphy.com'
++        target='_blank'
++        rel='noopener noreferrer'
++      >
++        <FormattedMessage
++          id='giphy.attribution'
++          defaultMessage='Powered by GIPHY'
++        />
++      </a>
++    </MenuCard>
++  );
++};
+diff --git a/app/lib/giphy_client.rb b/app/lib/giphy_client.rb
+new file mode 100644
+index 0000000..bc30de7
+--- /dev/null
++++ b/app/lib/giphy_client.rb
+@@ -0,0 +1,131 @@
++# frozen_string_literal: true
++
++# GIPHY search and download for the composer's GIF picker
++# (docker-mastodon-bird-ui patch). Enabled when GIPHY_API_KEY is set. The key
++# stays on the server: browsers only ever see GIPHY's preview image URLs.
++class GiphyClient
++  API_BASE = 'https://api.giphy.com/v1/gifs'
++  # Only download from GIPHY's media CDN, whatever the API returns.
++  MEDIA_HOST = /\A(?:media\d*|i)\.giphy\.com\z/
++  ID_FORMAT = /\A[A-Za-z0-9]{1,64}\z/
++  PAGE_SIZE = 24
++  MAX_OFFSET = 4_999
++  RATINGS = %w(g pg pg-13 r).freeze
++  CACHE_TTL = 10.minutes
++
++  class Error < StandardError; end
++
++  def self.enabled?
++    api_key.present?
++  end
++
++  def self.api_key
++    ENV.fetch('GIPHY_API_KEY', '').strip.presence
++  end
++
++  def self.rating
++    rating = ENV.fetch('GIPHY_RATING', 'pg-13').strip.downcase
++    RATINGS.include?(rating) ? rating : 'pg-13'
++  end
++
++  # Trending GIFs when the query is blank, search results otherwise.
++  def search(query, offset: 0, lang: nil)
++    query  = query.to_s.squish[0, 50]
++    offset = offset.to_i.clamp(0, MAX_OFFSET)
++    lang   = lang.to_s[/\A[a-z]{2}\z/]
++    rating = self.class.rating
++
++    cache_key = ['giphy', query.presence ? 'search' : 'trending', query.downcase, offset, lang, rating].join(':')
++
++    Rails.cache.fetch(cache_key, expires_in: CACHE_TTL) do
++      params = { limit: PAGE_SIZE, offset:, rating: }
++      params.merge!(q: query, lang: lang) if query.present?
++      body = get_json(query.present? ? 'search' : 'trending', params.compact)
++
++      {
++        results: Array(body['data']).filter_map { |gif| present(gif) },
++        next_offset: next_offset(body['pagination'], offset),
++      }
++    end
++  end
++
++  # Download a GIF (as MP4, which is what Mastodon turns GIFs into anyway) and
++  # store it as an ordinary media attachment of the account.
++  def attach(id, account)
++    url = media_url(id)
++
++    Request.new(:get, url).perform do |response|
++      raise Error, "GIPHY media returned HTTP #{response.code}" unless (200...300).cover?(response.code)
++
++      account.media_attachments.create!(
++        file: ResponseWithLimit.new(response, MediaAttachment::VIDEO_LIMIT),
++        delay_processing: true
++      )
++    end
++  rescue Error
++    raise
++  rescue StandardError => e
++    # Download, size or media errors; never let the API key reach a message.
++    raise Error, scrub(e.message)
++  end
++
++  private
++
++  def media_url(id)
++    raise Error, 'Invalid GIF id' unless ID_FORMAT.match?(id.to_s)
++
++    images = get_json(id, {}).dig('data', 'images') || {}
++    url = images.dig('original', 'mp4').presence ||
++          images.dig('original_mp4', 'mp4').presence ||
++          images.dig('original', 'url').presence
++    raise Error, 'GIF has no usable file' if url.blank?
++
++    uri = Addressable::URI.parse(url)
++    raise Error, 'Unexpected GIF host' unless uri.scheme == 'https' && MEDIA_HOST.match?(uri.host)
++
++    url
++  end
++
++  def present(gif)
++    images  = gif['images'] || {}
++    preview = images['fixed_width_downsampled'].presence || images['fixed_width'].presence
++    return if gif['id'].blank? || preview.blank? || preview['url'].blank?
++
++    {
++      id: gif['id'],
++      title: gif['title'].to_s,
++      width: preview['width'].to_i,
++      height: preview['height'].to_i,
++      preview_url: preview['webp'].presence || preview['url'],
++      still_url: images.dig('fixed_width_still', 'url'),
++    }
++  end
++
++  def next_offset(pagination, offset)
++    return nil if pagination.blank?
++
++    following = offset + pagination['count'].to_i
++    total = pagination['total_count'].to_i
++    following < total && following <= MAX_OFFSET && pagination['count'].to_i.positive? ? following : nil
++  end
++
++  def get_json(path, params)
++    url = "#{API_BASE}/#{path}?#{params.merge(api_key: self.class.api_key).to_query}"
++
++    Request.new(:get, url).perform do |response|
++      raise Error, "GIPHY returned HTTP #{response.code}" unless response.code == 200
++
++      JSON.parse(response.body_with_limit(2.megabytes))
++    end
++  rescue Error
++    raise
++  rescue StandardError => e
++    raise Error, scrub(e.message)
++  end
++
++  # Request appends the URL to error messages, and the key is in the URL.
++  def scrub(message)
++    key = self.class.api_key
++    key ? message.to_s.gsub(key, '[FILTERED]') : message.to_s
++  end
++end
+diff --git a/app/serializers/initial_state_serializer.rb b/app/serializers/initial_state_serializer.rb
+index 9a3d2a2..9832760 100644
+--- a/app/serializers/initial_state_serializer.rb
++++ b/app/serializers/initial_state_serializer.rb
+@@ -37,6 +37,7 @@ class InitialStateSerializer < ActiveModel::Serializer
+       store[:display_own_posts] = object_account_user.setting_display_own_posts
+       store[:show_stats_in_feed] = object_account_user.settings['web.show_stats_in_feed']
+       store[:wrapstodon] = wrapstodon
++      store[:giphy_enabled] = GiphyClient.enabled?
+     else
+       store[:auto_play_gif] = Setting.auto_play_gif
+       store[:display_media] = Setting.display_media
+diff --git a/config/initializers/giphy.rb b/config/initializers/giphy.rb
+new file mode 100644
+index 0000000..292d386
+--- /dev/null
++++ b/config/initializers/giphy.rb
+@@ -0,0 +1,34 @@
++# frozen_string_literal: true
++
++# GIF picker (docker-mastodon-bird-ui patch). Everything here is inert unless
++# GIPHY_API_KEY is set in the environment.
++
++if ENV.fetch('GIPHY_API_KEY', '').strip.present?
++  # Let browsers show GIPHY's preview images in the picker. Downloads of the
++  # chosen GIF happen on the server, so nothing else needs to be allowed.
++  if (policy = Rails.application.config.content_security_policy)
++    policy.img_src(*policy.directives['img-src'], 'https://*.giphy.com')
++  end
++
++  # Prepended so they come before Mastodon's catch-all route.
++  Rails.application.routes.prepend do
++    namespace :api, format: false do
++      namespace :v1 do
++        get  'giphy/search',          to: 'giphy#search', as: :giphy_search
++        post 'giphy/gifs/:id/attach', to: 'giphy#attach', as: :giphy_attach
++      end
++    end
++  end
++
++  # Protect the GIPHY quota and the server: searches are cheap but count
++  # against the key's hourly limit; attaching downloads a file.
++  Rails.application.config.after_initialize do
++    Rack::Attack.throttle('throttle_giphy_search', limit: 60, period: 5.minutes) do |req|
++      req.authenticated_user_id if req.get? && req.path == '/api/v1/giphy/search'
++    end
++
++    Rack::Attack.throttle('throttle_giphy_attach', limit: 30, period: 30.minutes) do |req|
++      req.authenticated_user_id if req.post? && req.path.start_with?('/api/v1/giphy/gifs/')
++    end
++  end
++end

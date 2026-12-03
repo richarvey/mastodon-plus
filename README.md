@@ -42,10 +42,11 @@ shows two themes both called "Mastodon".
 
 Changes to Mastodon itself are kept as patch files in [`patches/`](patches/)
 and applied to every version built. If one no longer fits a new Mastodon
-release, the build stops rather than publishing without it. Currently there
-is one: the post character limit can be set in `.env.production` (see
-[Post character limit](#post-character-limit)). Left unset, it stays at
-Mastodon's 500.
+release, the build stops rather than publishing without it. Both are off
+unless you switch them on in `.env.production`:
+
+- a configurable [post character limit](#post-character-limit) (default 500)
+- a [GIF picker](#gif-picker-giphy) in the composer, powered by GIPHY
 
 Your users choose a theme in **Preferences > Appearance**:
 
@@ -117,6 +118,38 @@ Mastodon's cache (this leaves Sidekiq's queues alone), then reload the page:
 docker compose run --rm web bin/tootctl cache clear
 ``` Leave it unset (or set something invalid) for 500. The limit
 applies to your users' posts; other servers show long posts in full.
+
+### GIF picker (GIPHY)
+
+Set a GIPHY API key and the composer gets a **GIF** button next to the emoji
+picker, in both the Bird UI and stock themes. Users search GIPHY (or browse
+trending GIFs) and click one to attach it.
+
+1. Create an app at [developers.giphy.com](https://developers.giphy.com/)
+   and choose **API** (not SDK). New keys start as rate-limited beta keys;
+   apply for a production key once it's in real use.
+2. Add it to `.env.production` and recreate `web` and `sidekiq`:
+
+   ```bash
+   GIPHY_API_KEY=your-key
+   # Optional content rating: g, pg, pg-13 (default) or r
+   GIPHY_RATING=pg-13
+   ```
+
+How it behaves:
+
+- **The key stays on your server.** Search and download go through Mastodon,
+  so browsers never see it.
+- **GIFs are attached as normal media.** Your server downloads the GIF and
+  Mastodon stores it like any uploaded GIF (a short looping video), so it
+  plays on every server and app. It counts as one of the post's attachments
+  and can have alt text like any other.
+- **Preview images load straight from GIPHY**, so people browsing the picker
+  contact GIPHY's servers. The attached GIF itself is served by your server.
+- Searches are cached for 10 minutes and rate limited per user, to protect
+  the key's quota.
+
+Leave `GIPHY_API_KEY` unset and there is no button and no new endpoints.
 
 ### Requirements
 
