@@ -121,6 +121,12 @@ Our patches are [MIT licensed](#license).
 
 ## Running it
 
+> **New to running Mastodon?**
+> [Mastodon on Docker: The Complete Self-Hosting Guide](https://code.squarecows.com/ric/mastodon-docker-guide)
+> walks through a whole server from scratch: Docker Compose, Traefik, DNS,
+> object storage, email, OpenSearch and LibreTranslate. Follow it, then use
+> `richarvey/mastodon-plus` for `web` and `sidekiq` as shown below.
+
 ### Docker Compose
 
 Start from the `docker-compose.yml` in the
