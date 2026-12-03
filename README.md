@@ -176,9 +176,16 @@ Set a GIPHY API key and the composer gets a **GIF** button next to the emoji
 picker, in both Bird UI and stock Mastodon. Users browse trending GIFs or
 search, and click one to attach it.
 
-| Mastodon Bird UI | Stock Mastodon |
-|:---:|:---:|
-| ![GIF picker in Mastodon Bird UI, searching for "happy cat"](img/giphy-picker-bird-ui.png) | ![GIF picker in the stock Mastodon theme, searching for "happy cat"](img/giphy-picker-stock.png) |
+<table>
+  <tr>
+    <th>Mastodon Bird UI</th>
+    <th>Stock Mastodon</th>
+  </tr>
+  <tr>
+    <td><img src="img/giphy-picker-bird-ui.png" alt="GIF picker in Mastodon Bird UI, searching for happy cat" width="400"></td>
+    <td><img src="img/giphy-picker-stock.png" alt="GIF picker in the stock Mastodon theme, searching for happy cat" width="400"></td>
+  </tr>
+</table>
 
 To get a key, create an app at
 [developers.giphy.com](https://developers.giphy.com/) and choose **API**
