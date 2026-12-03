@@ -17,15 +17,22 @@ https://*.giphy.com for images when enabled.
 
 Existing files touched: footer.tsx (the button), initial_state_serializer.rb
 (tells the web app whether GIPHY is on). Everything else is new files.
+
+License: MIT (mastodon-plus patch), Copyright (c) 2026 Ric Harvey.
+Mastodon itself, and so the patched result, is AGPL-3.0-or-later.
+
 diff --git a/app/controllers/api/v1/giphy_controller.rb b/app/controllers/api/v1/giphy_controller.rb
 new file mode 100644
-index 0000000..aeaa10b
+index 0000000..5a06a69
 --- /dev/null
 +++ b/app/controllers/api/v1/giphy_controller.rb
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,39 @@
 +# frozen_string_literal: true
 +
-+# GIF picker endpoints (docker-mastodon-bird-ui patch). Only for composing,
++# SPDX-License-Identifier: MIT
++# Copyright (c) 2026 Ric Harvey
++#
++# GIF picker endpoints (mastodon-plus patch). Only for composing,
 +# so both need the same scope as uploading media.
 +class Api::V1::GiphyController < Api::BaseController
 +  before_action -> { doorkeeper_authorize! :write, :'write:media' }
@@ -82,11 +89,14 @@ index 6f89f48..f24a493 100644
          icon={ChartBarHorizontalIcon}
 diff --git a/app/javascript/mastodon/features/compose/components/giphy.module.scss b/app/javascript/mastodon/features/compose/components/giphy.module.scss
 new file mode 100644
-index 0000000..168857c
+index 0000000..e30a336
 --- /dev/null
 +++ b/app/javascript/mastodon/features/compose/components/giphy.module.scss
-@@ -0,0 +1,92 @@
-+// GIF picker (docker-mastodon-bird-ui patch). Theme tokens only, so it
+@@ -0,0 +1,95 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Ric Harvey
++//
++// GIF picker (mastodon-plus patch). Theme tokens only, so it
 +// follows the stock Mastodon themes and Mastodon Bird UI alike.
 +
 +div.root {
@@ -180,11 +190,14 @@ index 0000000..168857c
 +}
 diff --git a/app/javascript/mastodon/features/compose/components/giphy.tsx b/app/javascript/mastodon/features/compose/components/giphy.tsx
 new file mode 100644
-index 0000000..519339c
+index 0000000..c7d27f8
 --- /dev/null
 +++ b/app/javascript/mastodon/features/compose/components/giphy.tsx
-@@ -0,0 +1,304 @@
-+// GIF picker for the composer (docker-mastodon-bird-ui patch).
+@@ -0,0 +1,307 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Ric Harvey
++//
++// GIF picker for the composer (mastodon-plus patch).
 +//
 +// Shown only when the server has GIPHY_API_KEY set. Searching and attaching
 +// go through Mastodon's own API, so the key never reaches the browser; the
@@ -490,14 +503,17 @@ index 0000000..519339c
 +};
 diff --git a/app/lib/giphy_client.rb b/app/lib/giphy_client.rb
 new file mode 100644
-index 0000000..bc30de7
+index 0000000..cd54f76
 --- /dev/null
 +++ b/app/lib/giphy_client.rb
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,134 @@
 +# frozen_string_literal: true
 +
++# SPDX-License-Identifier: MIT
++# Copyright (c) 2026 Ric Harvey
++#
 +# GIPHY search and download for the composer's GIF picker
-+# (docker-mastodon-bird-ui patch). Enabled when GIPHY_API_KEY is set. The key
++# (mastodon-plus patch). Enabled when GIPHY_API_KEY is set. The key
 +# stays on the server: browsers only ever see GIPHY's preview image URLs.
 +class GiphyClient
 +  API_BASE = 'https://api.giphy.com/v1/gifs'
@@ -639,13 +655,16 @@ index 9a3d2a2..9832760 100644
        store[:display_media] = Setting.display_media
 diff --git a/config/initializers/giphy.rb b/config/initializers/giphy.rb
 new file mode 100644
-index 0000000..292d386
+index 0000000..f7ce2e1
 --- /dev/null
 +++ b/config/initializers/giphy.rb
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,37 @@
 +# frozen_string_literal: true
 +
-+# GIF picker (docker-mastodon-bird-ui patch). Everything here is inert unless
++# SPDX-License-Identifier: MIT
++# Copyright (c) 2026 Ric Harvey
++#
++# GIF picker (mastodon-plus patch). Everything here is inert unless
 +# GIPHY_API_KEY is set in the environment.
 +
 +if ENV.fetch('GIPHY_API_KEY', '').strip.present?

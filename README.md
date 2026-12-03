@@ -1,61 +1,96 @@
-# Mastodon with Bird UI
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
+    <img alt="mastodon-plus" src="assets/logo-light.svg" width="424">
+  </picture>
+</h1>
 
-Ready-to-run Docker images of [Mastodon](https://github.com/mastodon/mastodon)
-with [Mastodon Bird UI](https://github.com/rollecode/mastodon-bird-ui) built in
-as a site theme. Bird UI is by [@rolle](https://mementomori.social/@rolle) (be
-sure to give them a follow) and gives Mastodon a clean, familiar,
-Twitter-style layout on desktop and mobile.
+**Mastodon, plus a few extras.** `mastodon-plus` is a ready-to-run Docker
+image of [Mastodon](https://github.com/mastodon/mastodon) with
+[@rolle](https://mementomori.social/@rolle)'s
+[Mastodon Bird UI](https://github.com/rollecode/mastodon-bird-ui) theme built
+in, and a small set of our own patches that you switch on in
+`.env.production`.
+
+- **Drop-in replacement** for the official `ghcr.io/mastodon/mastodon` image
+- **Bird UI** as the default theme, with stock Mastodon still one click away
+- **Optional extras**: a configurable post length and a GIPHY GIF picker
+- **Multi-arch**: `linux/amd64` and `linux/arm64`, both built natively
+- **Always current**: new Mastodon and Bird UI releases are built automatically
+
+## Contents
+
+- [Quick start](#quick-start)
+- [What's included](#whats-included)
+- [Running it](#running-it)
+- [Configuration](#configuration)
+- [How the images are built](#how-the-images-are-built)
+- [Building it yourself](#building-it-yourself)
+- [License](#license)
+
+## Quick start
+
+```bash
+docker pull richarvey/mastodon-plus:latest
+```
+
+| Tag | What you get |
+|-----|--------------|
+| `latest` | The newest Mastodon release with the newest Bird UI release |
+| `v5.0.0` | That Mastodon version, rebuilt whenever Bird UI or our patches change |
+| `v5.0.0-birdui-5.0.0-2026-12-02` | That Mastodon and Bird UI pair |
+
+Every tag is multi-arch: Docker pulls the right architecture automatically.
+
+> **Moving from `richarvey/mastodon-bird-ui`?** That image is no longer
+> updated. Change the image name to `richarvey/mastodon-plus`; nothing else
+> changes.
+
+## What's included
+
+The image is Mastodon's own Dockerfile, built from the upstream release
+source, with two kinds of change on top.
+
+### Mastodon Bird UI, by rolle
 
 ![Mastodon Bird UI on desktop and mobile, the desktop view split between dark and light mode](img/hero.png)
 
 <sub>Screenshot from [rollecode/mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui), MIT licensed.</sub>
 
-- **Drop-in replacement** for the official `ghcr.io/mastodon/mastodon` image
-- **Multi-arch**: `linux/amd64` and `linux/arm64`, both built natively
-- **Always current**: new Mastodon and Bird UI releases are built automatically
-
-## Quick start
-
-```bash
-docker pull richarvey/mastodon-bird-ui:latest
-```
-
-### Tags
-
-| Tag | What you get |
-|-----|--------------|
-| `latest` | The newest Mastodon release with the newest Bird UI release |
-| `v5.0.0` | That Mastodon version, rebuilt whenever Bird UI has a new release |
-| `v5.0.0-birdui-5.0.0-2026-12-02` | One exact Mastodon + Bird UI pair. Never changes, so it's the safest tag to pin in production |
-
-Every tag is multi-arch: Docker pulls the right architecture automatically.
-
-## What's in the image
-
-The image is Mastodon's own Dockerfile, built from the upstream release
-source. The only change is what rolle's
-[`install-to-mastodon.sh`](https://github.com/rollecode/mastodon-bird-ui/blob/main/scripts/install-to-mastodon.sh)
-does: add the Bird UI styles, register them in `config/themes.yml`, and name
-them in the English and Finnish locales. The build also gives every other
-language that names its themes the English Bird UI names, so no language
-shows two themes both called "Mastodon".
-
-Changes to Mastodon itself are kept as patch files in [`patches/`](patches/)
-and applied to every version built. If one no longer fits a new Mastodon
-release, the build stops rather than publishing without it. Both are off
-unless you switch them on in `.env.production`:
-
-- a configurable [post character limit](#post-character-limit) (default 500)
-- a [GIF picker](#gif-picker-giphy) in the composer, powered by GIPHY
-
-Your users choose a theme in **Preferences > Appearance**:
+Installed with rolle's own
+[`install-to-mastodon.sh`](https://github.com/rollecode/mastodon-bird-ui/blob/main/scripts/install-to-mastodon.sh),
+at each Bird UI release. Users pick a theme in **Preferences > Appearance**:
 
 | Theme | Notes |
 |-------|-------|
 | **Mastodon Bird UI** | The server default. Follows each user's light or dark mode |
 | Mastodon Bird UI (Ultra accessible) | Built for people with serious vision impairment |
 | Mastodon Bird UI (Ultra accessible Plus+) | As above, with even larger text |
-| Mastodon | Stock Mastodon, for anyone who prefers it |
+| Mastodon | Stock Mastodon 5, including its highlight colours |
+
+rolle's script names the themes in English and Finnish. The build gives every
+other language the English names too, so no language ends up with two themes
+both called "Mastodon".
+
+The server-wide default is set in **Administration > Server settings >
+Appearance**. It applies to logged-out pages and to anyone who hasn't picked a
+theme; each user's own choice wins once they're logged in.
+
+### Our patches
+
+Changes to Mastodon itself live in [`patches/`](patches/) as ordinary patch
+files, applied in order to every Mastodon release that's built. If a patch no
+longer fits a new release, the build stops and names it, rather than
+publishing an image without it. Both are **off unless you set them** in
+`.env.production`.
+
+| Patch | What it does | Switch it on with |
+|-------|--------------|-------------------|
+| [`0001-max-toot-chars`](patches/0001-max-toot-chars.patch) | Configurable post character limit | `MAX_TOOT_CHARS` |
+| [`0002-giphy-picker`](patches/0002-giphy-picker.patch) | GIF picker in the composer, powered by GIPHY | `GIPHY_API_KEY` |
+
+Our patches are [MIT licensed](#license).
 
 ## Running it
 
@@ -63,20 +98,20 @@ Your users choose a theme in **Preferences > Appearance**:
 
 Start from the `docker-compose.yml` in the
 [Mastodon release](https://github.com/mastodon/mastodon/releases) you are
-running and change the image of the **`web`** and **`sidekiq`** services:
+running, and change the image of the **`web`** and **`sidekiq`** services:
 
 ```yaml
 services:
   web:
-    image: richarvey/mastodon-bird-ui:v5.0.0
+    image: richarvey/mastodon-plus:v5.0.0
     # ...rest unchanged
 
   sidekiq:
-    image: richarvey/mastodon-bird-ui:v5.0.0
+    image: richarvey/mastodon-plus:v5.0.0
     # ...rest unchanged
 
   streaming:
-    # Bird UI does not touch the streaming server: keep the upstream image
+    # The streaming server is unchanged: keep the upstream image
     image: ghcr.io/mastodon/mastodon-streaming:v5.0.0
 ```
 
@@ -93,163 +128,183 @@ each upgrade as usual, including any database migrations:
 docker compose run --rm web bundle exec rails db:migrate
 ```
 
-### Post character limit
+### Requirements
 
-Mastodon's 500-character limit is hardcoded upstream. In this image it is read
-from `MAX_TOOT_CHARS` when Mastodon starts (the same name glitch-soc uses):
+Bird UI 5 needs **Mastodon 5.0 or newer**, so images are built for Mastodon
+5.x onwards.
 
-```bash
-# .env.production
-MAX_TOOT_CHARS=1000
-```
+## Configuration
 
-Then recreate `web` and `sidekiq` so they pick it up; no rebuild needed:
+Everything is set in `.env.production`. Mastodon reads these settings when it
+starts, so after changing them recreate `web` and `sidekiq`:
 
 ```bash
 docker compose up -d --force-recreate web sidekiq
 ```
 
-The new limit is enforced straight away. The web UI's counter and apps read it
-from the server's instance info, which Mastodon caches for a few minutes, so
-they can show the old limit briefly. To update it immediately, clear
-Mastodon's cache (this leaves Sidekiq's queues alone), then reload the page:
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `MAX_TOOT_CHARS` | `500` | [Post character limit](#post-character-limit) |
+| `GIPHY_API_KEY` | not set | Turns on the [GIF picker](#gif-picker) |
+| `GIPHY_RATING` | `pg-13` | GIF content rating: `g`, `pg`, `pg-13` or `r` |
+
+### Post character limit
+
+Mastodon's 500-character limit is hardcoded upstream. Here it's read from
+`MAX_TOOT_CHARS` (the same name glitch-soc uses):
+
+```bash
+MAX_TOOT_CHARS=1000
+```
+
+Leave it unset, or set something that isn't a positive number, for 500. The
+limit applies to your users' posts; other servers show long posts in full.
+
+The new limit is enforced as soon as `web` and `sidekiq` restart. The web
+UI's counter and apps read it from the server's instance info, which Mastodon
+caches for a few minutes, so they can show the old limit briefly. To update
+it straight away, clear Mastodon's cache (Sidekiq's queues are left alone)
+and reload the page:
 
 ```bash
 docker compose run --rm web bin/tootctl cache clear
-``` Leave it unset (or set something invalid) for 500. The limit
-applies to your users' posts; other servers show long posts in full.
+```
 
-### GIF picker (GIPHY)
+### GIF picker
 
 Set a GIPHY API key and the composer gets a **GIF** button next to the emoji
-picker, in both the Bird UI and stock themes. Users search GIPHY (or browse
-trending GIFs) and click one to attach it.
+picker, in both Bird UI and stock Mastodon. Users browse trending GIFs or
+search, and click one to attach it.
 
-1. Create an app at [developers.giphy.com](https://developers.giphy.com/)
-   and choose **API** (not SDK). New keys start as rate-limited beta keys;
-   apply for a production key once it's in real use.
-2. Add it to `.env.production` and recreate `web` and `sidekiq`:
+| Mastodon Bird UI | Stock Mastodon |
+|:---:|:---:|
+| ![GIF picker in Mastodon Bird UI, searching for "happy cat"](img/giphy-picker-bird-ui.png) | ![GIF picker in the stock Mastodon theme, searching for "happy cat"](img/giphy-picker-stock.png) |
 
-   ```bash
-   GIPHY_API_KEY=your-key
-   # Optional content rating: g, pg, pg-13 (default) or r
-   GIPHY_RATING=pg-13
-   ```
+To get a key, create an app at
+[developers.giphy.com](https://developers.giphy.com/) and choose **API**
+(not SDK). New keys start as rate-limited beta keys; apply for a production
+key once your server is using it. Then:
+
+```bash
+GIPHY_API_KEY=your-key
+# Optional, defaults to pg-13
+GIPHY_RATING=pg-13
+```
 
 How it behaves:
 
-- **The key stays on your server.** Search and download go through Mastodon,
-  so browsers never see it.
+- **The key stays on your server.** Searching and downloading go through
+  Mastodon, so browsers never see it.
 - **GIFs are attached as normal media.** Your server downloads the GIF and
-  Mastodon stores it like any uploaded GIF (a short looping video), so it
-  plays on every server and app. It counts as one of the post's attachments
-  and can have alt text like any other.
+  stores it like any uploaded GIF (a short looping video), so it plays on
+  every server and app. It counts as one of the post's attachments and takes
+  alt text like any other.
 - **Preview images load straight from GIPHY**, so people browsing the picker
-  contact GIPHY's servers. The attached GIF itself is served by your server.
-- Searches are cached for 10 minutes and rate limited per user, to protect
-  the key's quota.
+  contact GIPHY's servers. The GIF in the post is served by your server.
+- **The GIPHY quota is protected**: searches are cached for 10 minutes, the
+  picker waits for you to stop typing, and each user is rate limited.
 
-Leave `GIPHY_API_KEY` unset and there is no button and no new endpoints.
+<img src="img/giphy-attached.png" alt="A GIF from GIPHY attached in the composer, with the ALT button and Mastodon's missing alt text reminder" width="360">
 
-### Requirements
-
-Bird UI 5 needs **Mastodon 5.0 or newer**, so images are built for Mastodon
-5.x onwards. Images for Mastodon 4.x came from the previous manual build
-process and are not rebuilt.
+Without `GIPHY_API_KEY` there is no button and no extra API endpoints.
 
 ## How the images are built
 
 Builds run in Forgejo Actions on
-[code.squarecows.com](https://code.squarecows.com/ric/docker-mastodon-bird-ui)
+[code.squarecows.com](https://code.squarecows.com/ric/mastodon-plus)
 ([`.forgejo/workflows/build.yml`](.forgejo/workflows/build.yml)):
 
-```
- every 3 hours ──► check upstream ──► already on Docker Hub? ──► yes: stop
-                                                │
+```text
+every 3 hours --> check upstream --> already on Docker Hub? --> yes: stop
+                                                |
                                                 no
-                                                ▼
-                        build amd64 (native) ║ build arm64 (native)
-                                                ▼
-                          merge into one multi-arch image, push tags
+                                                v
+                      build amd64 (native)  +  build arm64 (native)
+                                                v
+                           merge into one multi-arch image, push tags
 ```
 
-1. **Check upstream** ([`scripts/resolve-versions.sh`](scripts/resolve-versions.sh)).
-   Find the newest stable Mastodon release (`vX.Y.Z`, no release candidates)
-   and the newest stable Bird UI release for that Mastodon major version.
-   If the `<mastodon>-birdui-<birdui>` tag is already on Docker Hub, there is
-   nothing to do.
-2. **Build** ([`scripts/prepare-source.sh`](scripts/prepare-source.sh)). On an
-   amd64 runner and an arm64 runner at once: fetch both projects at the exact
-   commits found in step 1, run rolle's install script, apply `patches/`, and
-   build Mastodon's Dockerfile. There is no emulation. Each image is pushed untagged (by
-   digest), and the layer cache is kept on each runner, so a Bird UI-only
-   update rebuilds quickly.
-3. **Publish**. Join the two digests into one multi-arch image and push the
-   tags.
+1. **Check upstream** ([`scripts/resolve-versions.sh`](scripts/resolve-versions.sh)):
+   find the newest stable Mastodon release (`vX.Y.Z`, no release candidates)
+   and the newest stable Bird UI release for that Mastodon major version. If
+   the `<mastodon>-birdui-<birdui>` tag is already on Docker Hub, stop.
+2. **Build** ([`scripts/prepare-source.sh`](scripts/prepare-source.sh)), on
+   an amd64 and an arm64 runner at the same time: fetch both projects at the
+   exact commits from step 1, run rolle's install script, apply `patches/`,
+   and build Mastodon's Dockerfile. Each image is pushed untagged, by digest.
+3. **Publish**: join the two into one multi-arch image and push the tags.
 
-### When it runs
+It runs:
 
-- **On a schedule**, every 3 hours. A new Mastodon *or* Bird UI release
-  produces a tag that does not exist yet, so it gets built. Otherwise the run
-  stops after the version check.
-- **On push to `main`** when the workflow, scripts or patches change. This always
-  rebuilds, because the change affects what goes into the image.
-- **By hand**: *Actions > Build Mastodon Bird UI > Run workflow*. You can pick
-  a Mastodon tag, a Bird UI tag/branch/commit, and force a rebuild of
-  something already published.
+- **Every 3 hours.** A new Mastodon *or* Bird UI release gives a tag that
+  doesn't exist yet, so it gets built. Otherwise the run stops after the check.
+- **On push to `main`** when the workflow, scripts or patches change. This
+  always rebuilds, since the change affects what goes into the image.
+- **By hand**: *Actions > Build Mastodon Plus > Run workflow*, where you can
+  pick a Mastodon tag, a Bird UI tag, branch or commit, and force a rebuild.
 
-### Configuration
+### Workflow settings
 
-Set in the repository's **Settings > Actions**:
+In the repository's **Settings > Actions**:
 
 | Type | Name | Purpose |
 |------|------|---------|
 | Secret | `DOCKERHUB_TOKEN` | Docker Hub access token with Read & Write |
 | Variable | `DOCKERHUB_USERNAME` | Docker Hub user, e.g. `richarvey` |
-| Variable | `DOCKERHUB_IMAGE` | Optional. Image to push. Default `richarvey/mastodon-bird-ui` |
+| Variable | `DOCKERHUB_IMAGE` | Optional. Image to push. Default `richarvey/mastodon-plus` |
 | Variable | `BIRDUI_TRACK` | Optional. `release` (default), or `main` to rebuild on every Bird UI commit |
 | Variable | `BIRDUI_OPTIONS` | Optional. Flags for rolle's install script. Default `--default --variations`; use `--variations` to keep stock Mastodon as the default theme |
 
 The workflow runs on runners labelled `linux` + `amd64` and `linux` + `arm64`
-that execute jobs on the host, with Docker and buildx installed. Build cache is
-kept in `/var/tmp/mastodon-bird-ui-buildcache` on each runner.
+that run jobs on the host with Docker and buildx. The build cache is kept in
+`/var/tmp/mastodon-plus-buildcache` on each runner.
+
+### Adding a patch
+
+1. Run `scripts/prepare-source.sh v5.0.0 <birdui-release> build` to get a
+   patched source tree in `build/mastodon`, and commit it there as a baseline.
+2. Make your change in `build/mastodon`, keeping edits to existing Mastodon
+   files as small as possible (new files don't conflict with future releases).
+3. Save `git diff` as the next numbered file in `patches/`, with a short
+   description and the MIT licence line at the top, as the existing ones do.
 
 ## Building it yourself
 
 You need `git`, `curl`, and Docker with buildx.
 
 ```bash
-git clone https://code.squarecows.com/ric/docker-mastodon-bird-ui.git
-cd docker-mastodon-bird-ui
+git clone https://code.squarecows.com/ric/mastodon-plus.git
+cd mastodon-plus
 
-# Newest Mastodon + Bird UI, for this machine's architecture
+# Newest Mastodon + Bird UI + patches, for this machine's architecture
 ./build.sh
 
 # Both architectures, pushed to your own repository (docker login first;
 # the architecture that isn't native is emulated with QEMU, which is slow)
-PUSH=true IMAGE=you/mastodon-bird-ui ./build.sh
+PUSH=true IMAGE=you/mastodon-plus ./build.sh
 ```
 
 `build.sh` takes the same settings as the workflow as environment variables,
-e.g. `MASTODON_VERSION=v5.0.0` or `BIRDUI_REF=main`.
+for example `MASTODON_VERSION=v5.0.0` or `BIRDUI_REF=main`.
 
-If you only want the patched source tree, to build it some other way:
+For just the patched source tree:
 
 ```bash
 scripts/prepare-source.sh v5.0.0 5.0.0-2026-12-02 build
-# patched source is now in build/mastodon
+# the patched source is in build/mastodon
 ```
 
-## Translations
+## License
 
-rolle's install script names the themes in English and Finnish. Every other
-language uses the English names. To translate them, contribute upstream to
-[mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui) so every
-Bird UI install benefits.
+- **This repository** (the build scripts, workflow and the patches in
+  `patches/`) is [MIT licensed](LICENSE).
+- **[Mastodon](https://github.com/mastodon/mastodon)** is AGPL-3.0-or-later,
+  and so is the image built from it, patches included.
+- **[Mastodon Bird UI](https://github.com/rollecode/mastodon-bird-ui)** by
+  Roni Laukkarinen ([@rolle](https://mementomori.social/@rolle)) is MIT. If
+  you enjoy it, consider [sponsoring rolle](https://github.com/sponsors/ronilaukkarinen).
+  To translate the theme names, contribute upstream so every Bird UI install
+  benefits.
 
-## Credits
-
-- [Mastodon](https://github.com/mastodon/mastodon), AGPL-3.0
-- [Mastodon Bird UI](https://github.com/rollecode/mastodon-bird-ui) by Roni
-  Laukkarinen ([@rolle](https://mementomori.social/@rolle)), MIT. If you
-  enjoy it, consider [sponsoring rolle](https://github.com/sponsors/ronilaukkarinen).
+Mastodon and the Mastodon logo are trade marks of Mastodon GmbH. This project
+is not affiliated with or endorsed by Mastodon GmbH.

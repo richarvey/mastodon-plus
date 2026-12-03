@@ -8,6 +8,9 @@ Unset, empty or not a positive integer: 500, as upstream.
 The web UI and apps take the limit from the instance API
 (configuration.statuses.max_characters), which reads this same constant.
 
+License: MIT (mastodon-plus patch), Copyright (c) 2026 Ric Harvey.
+Mastodon itself, and so the patched result, is AGPL-3.0-or-later.
+
 diff --git a/app/validators/status_length_validator.rb b/app/validators/status_length_validator.rb
 index 575aaf1..60ce261 100644
 --- a/app/validators/status_length_validator.rb

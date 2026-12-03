@@ -7,7 +7,7 @@
 # the scheduled check stateless: new upstream release -> new tag -> build.
 #
 # Inputs (environment, all optional):
-#   IMAGE              Docker Hub image          (default richarvey/mastodon-bird-ui)
+#   IMAGE              Docker Hub image          (default richarvey/mastodon-plus)
 #   MASTODON_VERSION   Mastodon tag, e.g. v5.0.0 (default: newest stable release)
 #   BIRDUI_REF         Bird UI tag, branch or commit to use instead of tracking
 #   BIRDUI_TRACK       "release" (default) = newest stable Bird UI release
@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-IMAGE="${IMAGE:-richarvey/mastodon-bird-ui}"
+IMAGE="${IMAGE:-richarvey/mastodon-plus}"
 MASTODON_REPO="${MASTODON_REPO:-https://github.com/mastodon/mastodon}"
 BIRDUI_REPO="${BIRDUI_REPO:-https://github.com/rollecode/mastodon-bird-ui}"
 MASTODON_VERSION="${MASTODON_VERSION:-}"

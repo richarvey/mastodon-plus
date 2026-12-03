@@ -9,7 +9,7 @@ inputs:
     description: amd64 or arm64
     required: true
   image:
-    description: Docker Hub image, e.g. richarvey/mastodon-bird-ui
+    description: Docker Hub image, e.g. richarvey/mastodon-plus
     required: true
   mastodon_version:
     required: true
@@ -31,7 +31,7 @@ inputs:
   cache_dir:
     description: Persistent BuildKit cache folder on the runner host
     required: false
-    default: /var/tmp/mastodon-bird-ui-buildcache
+    default: /var/tmp/mastodon-plus-buildcache
 
 outputs:
   digest:
@@ -72,8 +72,9 @@ runs:
         build-args: |
           SOURCE_COMMIT=${{ inputs.mastodon_commit }}
         labels: |
-          org.opencontainers.image.title=mastodon-bird-ui
-          org.opencontainers.image.description=Mastodon ${{ inputs.mastodon_version }} with Mastodon Bird UI ${{ inputs.birdui_label }}
+          org.opencontainers.image.title=mastodon-plus
+          org.opencontainers.image.licenses=AGPL-3.0-or-later
+          org.opencontainers.image.description=Mastodon ${{ inputs.mastodon_version }} with Mastodon Bird UI ${{ inputs.birdui_label }} and mastodon-plus patches
           org.opencontainers.image.version=${{ inputs.build_tag }}
           org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           org.opencontainers.image.revision=${{ github.sha }}

@@ -1,8 +1,8 @@
-name: Build Mastodon Bird UI
+name: Build Mastodon Plus
 
-# Builds the official Mastodon image with rolle's Bird UI installed as a site
-# theme, natively on amd64 and arm64 runners, and pushes a multi-arch image to
-# Docker Hub.
+# mastodon-plus: builds the official Mastodon image with rolle's Bird UI
+# installed as a site theme and our patches (patches/) applied, natively on
+# amd64 and arm64 runners, and pushes a multi-arch image to Docker Hub.
 #
 # The schedule makes this self-updating: every run works out the newest stable
 # Mastodon release and the newest stable Bird UI release, and only builds when
@@ -11,7 +11,7 @@ name: Build Mastodon Bird UI
 # Settings (Repository > Settings > Actions):
 #   secret   DOCKERHUB_TOKEN     Docker Hub access token (Read & Write)
 #   variable DOCKERHUB_USERNAME  Docker Hub user, e.g. richarvey
-#   variable DOCKERHUB_IMAGE     optional, default richarvey/mastodon-bird-ui
+#   variable DOCKERHUB_IMAGE     optional, default richarvey/mastodon-plus
 #   variable BIRDUI_TRACK        optional, "release" (default) or "main"
 #   variable BIRDUI_OPTIONS      optional, install-to-mastodon.sh flags,
 #                                default "--default --variations"
@@ -42,7 +42,7 @@ on:
       - 'patches/**'
 
 env:
-  IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'richarvey/mastodon-bird-ui' }}
+  IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'richarvey/mastodon-plus' }}
 
 jobs:
   resolve:
