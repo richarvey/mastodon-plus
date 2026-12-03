@@ -93,8 +93,8 @@ In the repository's *Settings > Actions*:
 | Variable | `BIRDUI_TRACK` | Optional. `release` (default) or `main` to rebuild on every Bird UI commit |
 | Variable | `BIRDUI_OPTIONS` | Optional. Flags for `install-to-mastodon.sh`. Default `--default --variations`. Set to `--variations` to keep stock Mastodon as the default theme |
 
-The workflow expects runners labelled `docker` + `linux` + `amd64`, and
-`docker` + `linux` + `arm64`, with access to a Docker daemon.
+The workflow expects runners labelled `linux` + `amd64` and `linux` + `arm64`
+that run jobs on the host, with Docker (and buildx) installed.
 
 ## Building it yourself
 
