@@ -39,6 +39,7 @@ on:
       - '.forgejo/workflows/build.yml'
       - '.forgejo/actions/**'
       - 'scripts/**'
+      - 'patches/**'
 
 env:
   IMAGE: ${{ vars.DOCKERHUB_IMAGE || 'richarvey/mastodon-bird-ui' }}

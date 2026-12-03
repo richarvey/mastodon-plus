@@ -1,0 +1,23 @@
+Read the post character limit from MAX_TOOT_CHARS at boot
+
+Mastodon hardcodes a 500 character limit. Read it from the MAX_TOOT_CHARS
+environment variable instead (the name glitch-soc uses), so it can be set in
+.env.production and changed with a restart of web and sidekiq, no rebuild.
+Unset, empty or not a positive integer: 500, as upstream.
+
+The web UI and apps take the limit from the instance API
+(configuration.statuses.max_characters), which reads this same constant.
+
+diff --git a/app/validators/status_length_validator.rb b/app/validators/status_length_validator.rb
+index 575aaf1..60ce261 100644
+--- a/app/validators/status_length_validator.rb
++++ b/app/validators/status_length_validator.rb
+@@ -1,7 +1,7 @@
+ # frozen_string_literal: true
+ 
+ class StatusLengthValidator < ActiveModel::Validator
+-  MAX_CHARS = 500
++  MAX_CHARS = ENV.fetch('MAX_TOOT_CHARS', '500').to_i.then { |n| n.positive? ? n : 500 }
+   URL_PLACEHOLDER_CHARS = 23
+   URL_PLACEHOLDER = 'x' * 23
+ 

@@ -40,9 +40,12 @@ them in the English and Finnish locales. The build also gives every other
 language that names its themes the English Bird UI names, so no language
 shows two themes both called "Mastodon".
 
-One more change, not related to the theme: the post character limit can be
-set in `.env.production` (see [Post character limit](#post-character-limit)).
-Left unset, it stays at Mastodon's 500.
+Changes to Mastodon itself are kept as patch files in [`patches/`](patches/)
+and applied to every version built. If one no longer fits a new Mastodon
+release, the build stops rather than publishing without it. Currently there
+is one: the post character limit can be set in `.env.production` (see
+[Post character limit](#post-character-limit)). Left unset, it stays at
+Mastodon's 500.
 
 Your users choose a theme in **Preferences > Appearance**:
 
@@ -138,8 +141,8 @@ Builds run in Forgejo Actions on
    nothing to do.
 2. **Build** ([`scripts/prepare-source.sh`](scripts/prepare-source.sh)). On an
    amd64 runner and an arm64 runner at once: fetch both projects at the exact
-   commits found in step 1, run rolle's install script, and build Mastodon's
-   Dockerfile. There is no emulation. Each image is pushed untagged (by
+   commits found in step 1, run rolle's install script, apply `patches/`, and
+   build Mastodon's Dockerfile. There is no emulation. Each image is pushed untagged (by
    digest), and the layer cache is kept on each runner, so a Bird UI-only
    update rebuilds quickly.
 3. **Publish**. Join the two digests into one multi-arch image and push the
@@ -150,7 +153,7 @@ Builds run in Forgejo Actions on
 - **On a schedule**, every 3 hours. A new Mastodon *or* Bird UI release
   produces a tag that does not exist yet, so it gets built. Otherwise the run
   stops after the version check.
-- **On push to `main`** when the workflow or scripts change. This always
+- **On push to `main`** when the workflow, scripts or patches change. This always
   rebuilds, because the change affects what goes into the image.
 - **By hand**: *Actions > Build Mastodon Bird UI > Run workflow*. You can pick
   a Mastodon tag, a Bird UI tag/branch/commit, and force a rebuild of
