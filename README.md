@@ -77,6 +77,18 @@ rolle's script names the themes in English and Finnish. The build gives every
 other language the English names too, so no language ends up with two themes
 both called "Mastodon".
 
+#### Changing your theme
+
+Each user picks their own theme, and it applies straight away:
+
+1. Log in and open **Preferences** (from the menu, or go to
+   `/settings/preferences/appearance` on your server), then **Appearance**.
+2. Choose a theme from the **Site theme** list: **Mastodon**, **Mastodon Bird
+   UI**, or one of the Ultra accessible versions.
+3. Optionally set **Mode** to light, dark or automatic. Bird UI follows it
+   too; **Theme color** is only offered for stock Mastodon.
+4. Click **Save changes**.
+
 #### Choosing the default theme
 
 Admins can change the server's default theme in **Administration > Server
