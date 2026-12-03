@@ -10,7 +10,7 @@ in, and a small set of our own patches that you switch on in
 `.env.production`.
 
 - **Drop-in replacement** for the official `ghcr.io/mastodon/mastodon` image
-- **Bird UI** as the default theme, with stock Mastodon still one click away
+- **Bird UI** built in as a theme option, with stock Mastodon as the default
 - **Optional extras**: a configurable post length and a GIPHY GIF picker
 - **Multi-arch**: `linux/amd64` and `linux/arm64`, both built natively
 - **Always current**: new Mastodon and Bird UI releases are built automatically
@@ -40,8 +40,10 @@ docker pull richarvey/mastodon-plus:latest
 Every tag is multi-arch: Docker pulls the right architecture automatically.
 
 > **Moving from `richarvey/mastodon-bird-ui`?** That image is no longer
-> updated. Change the image name to `richarvey/mastodon-plus`; nothing else
-> changes.
+> updated. Change the image name to `richarvey/mastodon-plus`. One difference:
+> stock Mastodon is now the default theme, so anyone who used Bird UI picks
+> "Mastodon Bird UI" once in **Preferences > Appearance**, or you make it the
+> server default (see [Mastodon Bird UI](#mastodon-bird-ui-by-rolle) below).
 
 ## What's included
 
@@ -56,22 +58,25 @@ source, with two kinds of change on top.
 
 Installed with rolle's own
 [`install-to-mastodon.sh`](https://github.com/rollecode/mastodon-bird-ui/blob/main/scripts/install-to-mastodon.sh),
-at each Bird UI release. Users pick a theme in **Preferences > Appearance**:
+at each Bird UI release. Stock Mastodon stays the default theme, and Bird UI
+is there for anyone who wants it. Users pick a theme in
+**Preferences > Appearance**:
 
 | Theme | Notes |
 |-------|-------|
-| **Mastodon Bird UI** | The server default. Follows each user's light or dark mode |
+| **Mastodon** | The default. Stock Mastodon 5, including its highlight colours |
+| Mastodon Bird UI | Follows each user's light or dark mode |
 | Mastodon Bird UI (Ultra accessible) | Built for people with serious vision impairment |
 | Mastodon Bird UI (Ultra accessible Plus+) | As above, with even larger text |
-| Mastodon | Stock Mastodon 5, including its highlight colours |
 
 rolle's script names the themes in English and Finnish. The build gives every
 other language the English names too, so no language ends up with two themes
 both called "Mastodon".
 
-The server-wide default is set in **Administration > Server settings >
-Appearance**. It applies to logged-out pages and to anyone who hasn't picked a
-theme; each user's own choice wins once they're logged in.
+To make Bird UI the default for your whole server, choose it as the theme in
+**Administration > Server settings > Appearance**; no rebuild needed. That
+setting applies to logged-out pages and to anyone who hasn't picked a theme;
+each user's own choice wins once they're logged in.
 
 ### Our patches
 
@@ -256,7 +261,7 @@ In the repository's **Settings > Actions**:
 | Variable | `DOCKERHUB_USERNAME` | Docker Hub user, e.g. `richarvey` |
 | Variable | `DOCKERHUB_IMAGE` | Optional. Image to push. Default `richarvey/mastodon-plus` |
 | Variable | `BIRDUI_TRACK` | Optional. `release` (default), or `main` to rebuild on every Bird UI commit |
-| Variable | `BIRDUI_OPTIONS` | Optional. Flags for rolle's install script. Default `--default --variations`; use `--variations` to keep stock Mastodon as the default theme |
+| Variable | `BIRDUI_OPTIONS` | Optional. Flags for rolle's install script. Default `--variations` (stock Mastodon default, Bird UI and its accessible variants as options); add `--default` to build Bird UI in as the default |
 
 The workflow runs on runners labelled `linux` + `amd64` and `linux` + `arm64`
 that run jobs on the host with Docker and buildx. The build cache is kept in

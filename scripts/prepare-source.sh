@@ -7,8 +7,9 @@
 #
 # Environment:
 #   BIRDUI_OPTIONS  flags for install-to-mastodon.sh
-#                   (default "--default --variations": Bird UI is the server's
-#                   default theme and the accessible variants are offered)
+#                   (default "--variations": stock Mastodon stays the default
+#                   theme; Bird UI and its accessible variants are options.
+#                   Add --default to make Bird UI the server's default)
 #
 # Result: <workdir>/mastodon is a patched Mastodon source tree.
 
@@ -19,7 +20,7 @@ BIRDUI_REF="${2:?bird ui ref required}"
 WORKDIR="${3:-build}"
 MASTODON_REPO="${MASTODON_REPO:-https://github.com/mastodon/mastodon}"
 BIRDUI_REPO="${BIRDUI_REPO:-https://github.com/rollecode/mastodon-bird-ui}"
-BIRDUI_OPTIONS="${BIRDUI_OPTIONS:---default --variations}"
+BIRDUI_OPTIONS="${BIRDUI_OPTIONS:---variations}"
 
 # Shallow-fetch one ref into a fresh directory.
 fetch() {

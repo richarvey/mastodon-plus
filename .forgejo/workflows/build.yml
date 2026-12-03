@@ -14,7 +14,9 @@ name: Build Mastodon Plus
 #   variable DOCKERHUB_IMAGE     optional, default richarvey/mastodon-plus
 #   variable BIRDUI_TRACK        optional, "release" (default) or "main"
 #   variable BIRDUI_OPTIONS      optional, install-to-mastodon.sh flags,
-#                                default "--default --variations"
+#                                default "--variations" (stock Mastodon
+#                                default, Bird UI an option); add --default
+#                                to make Bird UI the default
 
 on:
   schedule:
@@ -94,7 +96,7 @@ jobs:
           birdui_label: ${{ needs.resolve.outputs.birdui_label }}
           birdui_commit: ${{ needs.resolve.outputs.birdui_commit }}
           build_tag: ${{ needs.resolve.outputs.build_tag }}
-          birdui_options: ${{ vars.BIRDUI_OPTIONS || '--default --variations' }}
+          birdui_options: ${{ vars.BIRDUI_OPTIONS || '--variations' }}
           dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
           dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
 
@@ -119,7 +121,7 @@ jobs:
           birdui_label: ${{ needs.resolve.outputs.birdui_label }}
           birdui_commit: ${{ needs.resolve.outputs.birdui_commit }}
           build_tag: ${{ needs.resolve.outputs.build_tag }}
-          birdui_options: ${{ vars.BIRDUI_OPTIONS || '--default --variations' }}
+          birdui_options: ${{ vars.BIRDUI_OPTIONS || '--variations' }}
           dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
           dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
 
