@@ -92,13 +92,13 @@ index 6f89f48..f24a493 100644
          icon={ChartBarHorizontalIcon}
 diff --git a/app/javascript/mastodon/features/compose/components/giphy.module.scss b/app/javascript/mastodon/features/compose/components/giphy.module.scss
 new file mode 100644
-index 0000000..e30a336
+index 0000000..6708c0e
 --- /dev/null
 +++ b/app/javascript/mastodon/features/compose/components/giphy.module.scss
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,101 @@
 +// SPDX-License-Identifier: MIT
 +// Copyright (c) 2026 Ric Harvey
-+//
++
 +// GIF picker (mastodon-plus patch). Theme tokens only, so it
 +// follows the stock Mastodon themes and Mastodon Bird UI alike.
 +
@@ -118,6 +118,12 @@ index 0000000..e30a336
 +  min-height: 0;
 +  overflow-y: auto;
 +  overscroll-behavior: contain;
++
++  // Its own composited scroll layer, so iPad Safari always treats the list as
++  // scrollable instead of passing swipes to the timeline behind it.
++  transform: translateZ(0);
++  -webkit-overflow-scrolling: touch;
++  touch-action: pan-y;
 +}
 +
 +.grid {
@@ -193,10 +199,10 @@ index 0000000..e30a336
 +}
 diff --git a/app/javascript/mastodon/features/compose/components/giphy.tsx b/app/javascript/mastodon/features/compose/components/giphy.tsx
 new file mode 100644
-index 0000000..c7d27f8
+index 0000000..337d302
 --- /dev/null
 +++ b/app/javascript/mastodon/features/compose/components/giphy.tsx
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,310 @@
 +// SPDX-License-Identifier: MIT
 +// Copyright (c) 2026 Ric Harvey
 +//
@@ -258,6 +264,12 @@ index 0000000..c7d27f8
 +)?.giphy_enabled;
 +
 +const giphyLang = (initialState?.meta.locale ?? 'en').slice(0, 2).toLowerCase();
++
++// On touch screens, focusing the search box opens the on-screen keyboard over
++// the picker and makes iPad Safari scroll the page, so only desktop gets it.
++const focusSearchOnOpen =
++  typeof window === 'undefined' ||
++  !window.matchMedia('(pointer: coarse)').matches;
 +
 +// Same outcome as uploading a file: the attachment lands in the composer,
 +// polling while the server is still converting it.
@@ -420,10 +432,7 @@ index 0000000..c7d27f8
 +  );
 +
 +  return (
-+    <MenuCard
-+      {...props}
-+      className={`dropdown-animation ${classes.root} ${className ?? ''}`}
-+    >
++    <MenuCard {...props} className={`${classes.root} ${className ?? ''}`}>
 +      <TextInput
 +        type='search'
 +        value={query}
@@ -431,7 +440,7 @@ index 0000000..c7d27f8
 +        placeholder={intl.formatMessage(messages.search)}
 +        aria-label={intl.formatMessage(messages.search)}
 +        autoComplete='off'
-+        autoFocus
++        autoFocus={focusSearchOnOpen}
 +      />
 +
 +      <div className={classes.results}>
