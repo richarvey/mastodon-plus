@@ -1,4 +1,0 @@
-[submodule "mastodon"]
-	path = mastodon
-	url = https://github.com/mastodon/mastodon
-	branch = stable-4.2

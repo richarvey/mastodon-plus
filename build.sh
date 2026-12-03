@@ -1,62 +1,34 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# shellcheck disable=SC2154  # mastodon_commit, birdui_commit, tags come from the sourced resolver output
+# Manual build, for when CI is not an option. Does the same as
+# .forgejo/workflows/build.yml but in one multi-arch buildx run (arm64 or
+# amd64 will be emulated with QEMU on a single-arch machine, which is slow).
+#
+#   ./build.sh                 build newest Mastodon + newest Bird UI, load locally
+#   PUSH=true ./build.sh       ...and push all tags (run `docker login` first)
+#
+# Takes the same environment variables as scripts/resolve-versions.sh
+# (IMAGE, MASTODON_VERSION, BIRDUI_REF, BIRDUI_TRACK) and BIRDUI_OPTIONS.
 
-# update submodule to latest release
-git submodule update --init --recursive
+set -euo pipefail
+cd "$(dirname "$0")"
 
-# get latest mastodon release number (needed to tag docker image)
-mastodon_version=`curl -sL https://api.github.com/repos/mastodon/mastodon/releases/latest | jq -r ".tag_name"`
+OUT=$(mktemp)
+trap 'rm -f "$OUT"' EXIT
+FORCE=true GITHUB_OUTPUT="$OUT" bash scripts/resolve-versions.sh
+# shellcheck disable=SC1090
+source "$OUT"
 
-# Change to the main repo
-cd mastodon
-git stash
-git checkout stable-4.3
-git pull
+bash scripts/prepare-source.sh "$mastodon_commit" "$birdui_commit" build
 
-export MASTODON_VERSION_FOR_BIRD_UI="main"
+args=()
+IFS=',' read -ra tag_list <<< "$tags"
+for t in "${tag_list[@]}"; do args+=(--tag "$t"); done
 
-# Create a new folder for the theme
-mkdir -p app/javascript/styles/mastodon-bird-ui
-
-# Download the CSS file for single column layout
-wget -N --no-check-certificate --no-cache --no-cookies --no-http-keep-alive https://raw.githubusercontent.com/ronilaukkarinen/mastodon-bird-ui/$MASTODON_VERSION_FOR_BIRD_UI/layout-single-column.css -O app/javascript/styles/mastodon-bird-ui/layout-single-column.scss
-
-# Download the CSS file for multiple column layout
-wget -N --no-check-certificate --no-cache --no-cookies --no-http-keep-alive https://raw.githubusercontent.com/ronilaukkarinen/mastodon-bird-ui/$MASTODON_VERSION_FOR_BIRD_UI/layout-multiple-columns.css -O app/javascript/styles/mastodon-bird-ui/layout-multiple-columns.scss
-
-# Replace theme-contrast with theme-mastodon-bird-ui-contrast for single column layout
-sed -i 's/theme-contrast/theme-mastodon-bird-ui-contrast/g' app/javascript/styles/mastodon-bird-ui/layout-single-column.scss
-
-# Replace theme-mastodon-light with theme-mastodon-bird-ui-light for single column layout
-sed -i 's/theme-mastodon-light/theme-mastodon-bird-ui-light/g' app/javascript/styles/mastodon-bird-ui/layout-single-column.scss
-
-# Replace theme-contrast with theme-mastodon-bird-ui-contrast for multiple column layout
-sed -i 's/theme-contrast/theme-mastodon-bird-ui-contrast/g' app/javascript/styles/mastodon-bird-ui/layout-multiple-columns.scss
-
-# Replace theme-mastodon-light with theme-mastodon-bird-ui-light for multiple column layout
-sed -i 's/theme-mastodon-light/theme-mastodon-bird-ui-light/g' app/javascript/styles/mastodon-bird-ui/layout-multiple-columns.scss
-
-# Create high contrast theme file
-echo -e "@import 'contrast/variables';\n@import 'application';\n@import 'contrast/diff';\n@import 'mastodon-bird-ui/layout-single-column.scss';\n@import 'mastodon-bird-ui/layout-multiple-columns.scss';" > app/javascript/styles/mastodon-bird-ui-contrast.scss
-
-# Create light theme file
-echo -e "@import 'mastodon-light/variables';\n@import 'application';\n@import 'mastodon-light/diff';\n@import 'mastodon-bird-ui/layout-single-column.scss';\n@import 'mastodon-bird-ui/layout-multiple-columns.scss';" > app/javascript/styles/mastodon-bird-ui-light.scss
-
-# Create dark theme file
-echo -e "@import 'application';\n@import 'mastodon-bird-ui/layout-single-column.scss';\n@import 'mastodon-bird-ui/layout-multiple-columns.scss';" > app/javascript/styles/mastodon-bird-ui-dark.scss
-
-# Overwrite config/themes.yml with new settings, Mastodon Bird UI dark as default
-echo -e "default: styles/mastodon-bird-ui-dark.scss\nmastodon-bird-ui-light: styles/mastodon-bird-ui-light.scss\nmastodon-bird-ui-contrast: styles/mastodon-bird-ui-contrast.scss\nmastodon-dark: styles/application.scss\nmastodon-light: styles/mastodon-light.scss\ncontrast: styles/contrast.scss" > config/themes.yml
-
-# Patch the locales this will loop thtough more as we add them
-for i in `ls ../diffs/` ; do patch -N config/locales/"${i/diff/yml}" < ../diffs/$i ; done
-
-# If the main branch of the repo build tagged version and latest image
-cd ../
-BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-if [[ "$BRANCH" == "main" ]]; then
-  echo 'Main branch';
-  # Build the images for multiple architectures
-  cd mastodon
-  docker buildx build --platform linux/amd64,linux/arm64 --push --tag richarvey/mastodon-bird-ui:$mastodon_version --tag richarvey/mastodon-bird-ui:latest . ;
+if [ "${PUSH:-false}" = "true" ]; then
+  docker buildx build --platform linux/amd64,linux/arm64 --push \
+    --build-arg SOURCE_COMMIT="$mastodon_commit" "${args[@]}" build/mastodon
+else
+  docker buildx build --load \
+    --build-arg SOURCE_COMMIT="$mastodon_commit" "${args[@]}" build/mastodon
 fi
-

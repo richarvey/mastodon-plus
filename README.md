@@ -1,191 +1,120 @@
 # docker-mastodon-bird-ui
 
-This repo is used to build the latest docker image for mastodon and include the awesome theme by [@rolle](https://awscommunity.social/@rolle@mementomori.social) (be sure to give them a follow) called Bird-UI which makes mastodon feel like the long gone, good old days of twitter. You can find all the details of this theme here: [GitHub](https://github.com/ronilaukkarinen/mastodon-bird-ui)
+Docker images of [Mastodon](https://github.com/mastodon/mastodon) with the
+**Mastodon Bird UI** theme by [@rolle](https://mementomori.social/@rolle)
+(be sure to give them a follow) built in as a site theme. Bird UI makes
+Mastodon feel like the good old days of Twitter. Theme details:
+[rollecode/mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui).
 
-It uses the default docker image directly from [mastodon](https://github.com/mastodon/mastodon) only modified by the instructions from @rolle. 
+The image is the official Mastodon image, built from the upstream release
+source with nothing changed except what rolle's own
+[`install-to-mastodon.sh`](https://github.com/rollecode/mastodon-bird-ui/blob/main/scripts/install-to-mastodon.sh)
+does: add the theme files, register the themes in `config/themes.yml`, and
+name them in the English and Finnish locales.
 
 ![The Bird UI Theme](./img/full.png)
 
-## Getting started
-
-### Building the image yourself
-
-First check out this repository and pull the submodule in git:
-
-```bash
-git clone  https://gitlab.com/ric_harvey/docker-mastodon-bird-ui.git
-git submodule update --init --recursive
-```
-
-You should then edit the build.sh file and replace ```--tag richarvey/mastodon-bird-ui:$mastodon_version --tag richarvey/mastodon-bird-ui:latest``` with the details of your own docker repository. Then you just need to run:
-
-```bash
-./build.sh
-```
-
-This script will download the theme and patch the locales file to display the options for choice, then build and push the docker images to your own repo.
-
-### Pulling from docker
-
-You can pull directly from docker hub with the following command:
+## Using the image
 
 ```bash
 docker pull richarvey/mastodon-bird-ui:latest
 ```
 
-Starting with v4.2.9 of mastodon you can also pull by a specific tag version:
+Images are multi-arch (`linux/amd64` and `linux/arm64`).
 
-```bash
-docker pull richarvey/mastodon-bird-ui:v4.2.9
-```
+| Tag | Meaning |
+|-----|---------|
+| `latest` | Newest Mastodon release with the newest Bird UI release |
+| `v5.0.0` | That Mastodon release with the newest Bird UI built for it |
+| `v5.0.0-birdui-5.0.0-2026-12-02` | Exact pair, never changes. Also how the scheduled check knows this pair is already built |
+| `…-amd64`, `…-arm64` | Single-arch build intermediates, used to make the above |
 
-### Running in docker compose
-
-If you want to use the official docker compose method for running mastodon here is the modified code for **compose.yml**:
-
-```yaml
-# This file is designed for production server deployment, not local development work
-# For a containerized local dev environment, see: https://github.com/mastodon/mastodon/blob/main/README.md#docker
-
-services:
-  db:
-    restart: always
-    image: postgres:14-alpine
-    shm_size: 256mb
-    networks:
-      - internal_network
-    healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'postgres']
-    volumes:
-      - ./postgres14:/var/lib/postgresql/data
-    environment:
-      - 'POSTGRES_HOST_AUTH_METHOD=trust'
-
-  redis:
-    restart: always
-    image: redis:7-alpine
-    networks:
-      - internal_network
-    healthcheck:
-      test: ['CMD', 'redis-cli', 'ping']
-    volumes:
-      - ./redis:/data
-
-  # es:
-  #   restart: always
-  #   image: docker.elastic.co/elasticsearch/elasticsearch:7.17.4
-  #   environment:
-  #     - "ES_JAVA_OPTS=-Xms512m -Xmx512m -Des.enforce.bootstrap.checks=true"
-  #     - "xpack.license.self_generated.type=basic"
-  #     - "xpack.security.enabled=false"
-  #     - "xpack.watcher.enabled=false"
-  #     - "xpack.graph.enabled=false"
-  #     - "xpack.ml.enabled=false"
-  #     - "bootstrap.memory_lock=true"
-  #     - "cluster.name=es-mastodon"
-  #     - "discovery.type=single-node"
-  #     - "thread_pool.write.queue_size=1000"
-  #   networks:
-  #      - external_network
-  #      - internal_network
-  #   healthcheck:
-  #      test: ["CMD-SHELL", "curl --silent --fail localhost:9200/_cluster/health || exit 1"]
-  #   volumes:
-  #      - ./elasticsearch:/usr/share/elasticsearch/data
-  #   ulimits:
-  #     memlock:
-  #       soft: -1
-  #       hard: -1
-  #     nofile:
-  #       soft: 65536
-  #       hard: 65536
-  #   ports:
-  #     - '127.0.0.1:9200:9200'
-
-  web:
-    image: richarvey:mastodon-bird-ui:latest
-    restart: always
-    env_file: .env.production
-    command: bundle exec puma -C config/puma.rb
-    networks:
-      - external_network
-      - internal_network
-    healthcheck:
-      # prettier-ignore
-      test: ['CMD-SHELL',"curl -s --noproxy localhost localhost:3000/health | grep -q 'OK' || exit 1"]
-    ports:
-      - '127.0.0.1:3000:3000'
-    depends_on:
-      - db
-      - redis
-      # - es
-    volumes:
-      - ./public/system:/mastodon/public/system
-
-  streaming:
-    # You can uncomment the following lines if you want to not use the prebuilt image, for example if you have local code changes
-    # build:
-    #   dockerfile: ./streaming/Dockerfile
-    #   context: .
-    image: ghcr.io/mastodon/mastodon-streaming:v4.3.0
-    restart: always
-    env_file: .env.production
-    command: node ./streaming/index.js
-    networks:
-      - external_network
-      - internal_network
-    healthcheck:
-      # prettier-ignore
-      test: ['CMD-SHELL', "curl -s --noproxy localhost localhost:4000/api/v1/streaming/health | grep -q 'OK' || exit 1"]
-    ports:
-      - '127.0.0.1:4000:4000'
-    depends_on:
-      - db
-      - redis
-
-  sidekiq:
-    build: .
-    image: ghcr.io/mastodon/mastodon:v4.3.0
-    restart: always
-    env_file: .env.production
-    command: bundle exec sidekiq
-    depends_on:
-      - db
-      - redis
-    networks:
-      - external_network
-      - internal_network
-    volumes:
-      - ./public/system:/mastodon/public/system
-    healthcheck:
-      test: ['CMD-SHELL', "ps aux | grep '[s]idekiq\ 6' || false"]
-
-  ## Uncomment to enable federation with tor instances along with adding the following ENV variables
-  ## http_hidden_proxy=http://privoxy:8118
-  ## ALLOW_ACCESS_TO_HIDDEN_SERVICE=true
-  # tor:
-  #   image: sirboops/tor
-  #   networks:
-  #      - external_network
-  #      - internal_network
-  #
-  # privoxy:
-  #   image: sirboops/privoxy
-  #   volumes:
-  #     - ./priv-config:/opt/config
-  #   networks:
-  #     - external_network
-  #     - internal_network
-
-networks:
-  external_network:
-  internal_network:
-    internal: true
-```
-
-## Help needed
-So far the English and Finish locales are patched so the theme appears in the preferences section under "Appearance". If you can provide a new translation in the *patches* directory for another language that would be most appreciated please submit a merge/pull request.
+Bird UI is the server's **default theme**, and its Ultra accessible variants
+are offered too. Stock Mastodon stays available as "Mastodon" in
+Preferences > Appearance.
 
 ![Screenshot of the preferences/appearances screen](./img/preferences.png)
 
-> There's no need to generate the diff file as ```build.sh``` generates these for you.
+### Docker Compose
+
+Take the `docker-compose.yml` from the
+[Mastodon release](https://github.com/mastodon/mastodon/releases) you run and
+change the image of the **`web`** and **`sidekiq`** services only:
+
+```yaml
+  web:
+    image: richarvey/mastodon-bird-ui:v5.0.0
+    # ...
+  sidekiq:
+    image: richarvey/mastodon-bird-ui:v5.0.0
+    # ...
+  streaming:
+    # Bird UI does not touch the streaming server: keep the upstream image
+    image: ghcr.io/mastodon/mastodon-streaming:v5.0.0
+```
+
+Keep the Mastodon version of `web`, `sidekiq` and `streaming` the same.
+
+## How the images are built
+
+Everything runs in Forgejo Actions:
+[`.forgejo/workflows/build.yml`](.forgejo/workflows/build.yml).
+
+1. **Check upstream** ([`scripts/resolve-versions.sh`](scripts/resolve-versions.sh)):
+   finds the newest stable Mastodon release (`vX.Y.Z` tag, no rc/beta) and the
+   newest stable Bird UI release for that Mastodon major version
+   (e.g. `5.0.0-2026-12-02`), then asks Docker Hub whether
+   `v<mastodon>-birdui-<birdui>` already exists. If it does, the run stops.
+2. **Build** ([`scripts/prepare-source.sh`](scripts/prepare-source.sh)): on a
+   native amd64 runner and a native arm64 runner at the same time, fetch both
+   sources at the resolved commits, run rolle's install script, and build
+   Mastodon's own Dockerfile. Each pushes a `-amd64` or `-arm64` tag.
+3. **Publish**: merge the two into one multi-arch image and push all the tags.
+
+### When it runs
+
+* **Every 3 hours** on a schedule. A new Mastodon release or a new Bird UI
+  release gives a tag that is not on Docker Hub yet, so it gets built. No new
+  release means the run ends after the version check.
+* **On push to `main`** when the workflow or scripts change.
+* **By hand**: Actions > *Build Mastodon Bird UI* > *Run workflow*. Here you
+  can choose a Mastodon tag, a Bird UI tag/branch/commit, and force a rebuild
+  of something already published.
+
+### Settings
+
+In the repository's *Settings > Actions*:
+
+| Kind | Name | Value |
+|------|------|-------|
+| Secret | `DOCKERHUB_TOKEN` | Docker Hub access token with Read & Write |
+| Variable | `DOCKERHUB_USERNAME` | Docker Hub user, e.g. `richarvey` |
+| Variable | `DOCKERHUB_IMAGE` | Optional. Default `richarvey/mastodon-bird-ui` |
+| Variable | `BIRDUI_TRACK` | Optional. `release` (default) or `main` to rebuild on every Bird UI commit |
+| Variable | `BIRDUI_OPTIONS` | Optional. Flags for `install-to-mastodon.sh`. Default `--default --variations`. Set to `--variations` to keep stock Mastodon as the default theme |
+
+The workflow expects runners labelled `docker` + `linux` + `amd64`, and
+`docker` + `linux` + `arm64`, with access to a Docker daemon.
+
+## Building it yourself
+
+You need git, curl, and Docker with buildx.
+
+```bash
+./build.sh                # build newest Mastodon + Bird UI for this machine
+PUSH=true IMAGE=you/mastodon-bird-ui ./build.sh   # multi-arch, push to your repo
+```
+
+To get just the patched source tree, for example to build it some other way:
+
+```bash
+scripts/prepare-source.sh v5.0.0 5.0.0-2026-12-02 build
+# result: build/mastodon
+```
+
+## Translations
+
+The theme names come from rolle's install script, which names them in English
+and Finnish. For other languages, contribute upstream to
+[mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui), so every
+Bird UI install benefits.
