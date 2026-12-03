@@ -41,6 +41,25 @@ fetch "$BIRDUI_REPO"   "$BIRDUI_REF"   "$WORKDIR/mastodon-bird-ui"
 bash "$WORKDIR/mastodon-bird-ui/scripts/install-to-mastodon.sh" \
   --path "$WORKDIR/mastodon" $BIRDUI_OPTIONS </dev/null
 
+# rolle's script names the themes in en.yml and fi.yml only. Other locales
+# that define their own theme names (e.g. en-GB: "default: Mastodon") would
+# then show Bird UI and stock Mastodon both as "Mastodon". Give every other
+# locale with a themes section the English names, replacing its own.
+LOCALES="$WORKDIR/mastodon/config/locales"
+EN_THEMES=$(awk '/^  themes:/{f=1;next} f&&/^    /{print;next} f{exit}' "$LOCALES/en.yml")
+for file in "$LOCALES"/*.yml; do
+  case "$(basename "$file")" in en.yml|fi.yml) continue ;; esac
+  grep -q '^  themes:' "$file" || continue
+  awk -v entries="$EN_THEMES" '
+    BEGIN { n = split(entries, lines, "\n")
+            for (i = 1; i <= n; i++) { k = lines[i]; sub(/^ +/, "", k); sub(/:.*/, "", k); keys[k] = 1 } }
+    /^  themes:/ { print; print entries; inside = 1; next }
+    inside && /^    / { k = $0; sub(/^ +/, "", k); sub(/:.*/, "", k); if (k in keys) next; print; next }
+    { inside = 0; print }
+  ' "$file" > "$file.tmp" && mv "$file.tmp" "$file"
+  echo "Theme names set in $(basename "$file")"
+done
+
 echo
 echo "Patched files:"
 git -C "$WORKDIR/mastodon" status --short

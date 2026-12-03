@@ -36,7 +36,9 @@ The image is Mastodon's own Dockerfile, built from the upstream release
 source. The only change is what rolle's
 [`install-to-mastodon.sh`](https://github.com/rollecode/mastodon-bird-ui/blob/main/scripts/install-to-mastodon.sh)
 does: add the Bird UI styles, register them in `config/themes.yml`, and name
-them in the English and Finnish locales.
+them in the English and Finnish locales. The build also gives every other
+language that names its themes the English Bird UI names, so no language
+shows two themes both called "Mastodon".
 
 Your users choose a theme in **Preferences > Appearance**:
 
@@ -124,7 +126,8 @@ Builds run in Forgejo Actions on
 - **On a schedule**, every 3 hours. A new Mastodon *or* Bird UI release
   produces a tag that does not exist yet, so it gets built. Otherwise the run
   stops after the version check.
-- **On push to `main`** when the workflow or scripts change.
+- **On push to `main`** when the workflow or scripts change. This always
+  rebuilds, because the change affects what goes into the image.
 - **By hand**: *Actions > Build Mastodon Bird UI > Run workflow*. You can pick
   a Mastodon tag, a Bird UI tag/branch/commit, and force a rebuild of
   something already published.
@@ -173,8 +176,8 @@ scripts/prepare-source.sh v5.0.0 5.0.0-2026-12-02 build
 
 ## Translations
 
-rolle's install script names the themes in English and Finnish only. To add
-another language, contribute it upstream to
+rolle's install script names the themes in English and Finnish. Every other
+language uses the English names. To translate them, contribute upstream to
 [mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui) so every
 Bird UI install benefits.
 

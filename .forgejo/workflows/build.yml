@@ -63,7 +63,8 @@ jobs:
         env:
           MASTODON_VERSION: ${{ inputs.mastodon_version }}
           BIRDUI_REF: ${{ inputs.birdui_ref }}
-          FORCE: ${{ inputs.force }}
+          # A push changes the build itself, so always rebuild then.
+          FORCE: ${{ inputs.force || github.event_name == 'push' }}
           BIRDUI_TRACK: ${{ vars.BIRDUI_TRACK || 'release' }}
           DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
