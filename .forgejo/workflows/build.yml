@@ -37,6 +37,7 @@ on:
     branches: [main]
     paths:
       - '.forgejo/workflows/build.yml'
+      - '.forgejo/actions/**'
       - 'scripts/**'
 
 env:
@@ -68,71 +69,61 @@ jobs:
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: bash scripts/resolve-versions.sh
 
-  build:
-    name: Build ${{ matrix.arch }}
+  # One job per architecture (rather than a matrix) so each can hand its
+  # image digest to the publish job. Images are pushed untagged, by digest.
+  build-amd64:
+    name: Build amd64
     needs: resolve
     if: needs.resolve.outputs.build == 'true'
-    strategy:
-      fail-fast: true
-      matrix:
-        arch: [amd64, arm64]
-    # Native runner per architecture: no QEMU, so the asset build stays fast.
-    runs-on: [linux, '${{ matrix.arch }}']
+    # Native runner, no QEMU emulation.
+    runs-on: [linux, amd64]
     timeout-minutes: 180
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Fetch Mastodon and install Bird UI
-        env:
-          BIRDUI_OPTIONS: ${{ vars.BIRDUI_OPTIONS || '--default --variations' }}
-        run: >-
-          bash scripts/prepare-source.sh
-          ${{ needs.resolve.outputs.mastodon_commit }}
-          ${{ needs.resolve.outputs.birdui_commit }}
-          build
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v3
+      - id: build
+        uses: ./.forgejo/actions/build-arch
         with:
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          arch: amd64
+          image: ${{ env.IMAGE }}
+          mastodon_version: ${{ needs.resolve.outputs.mastodon_version }}
+          mastodon_commit: ${{ needs.resolve.outputs.mastodon_commit }}
+          birdui_label: ${{ needs.resolve.outputs.birdui_label }}
+          birdui_commit: ${{ needs.resolve.outputs.birdui_commit }}
+          build_tag: ${{ needs.resolve.outputs.build_tag }}
+          birdui_options: ${{ vars.BIRDUI_OPTIONS || '--default --variations' }}
+          dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
+          dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Build on the runner's own Docker daemon (no throwaway buildx
-      # container), so the heavy layers (ffmpeg, libvips, gems) stay cached
-      # between runs and a Bird UI-only update mostly re-runs the asset build.
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+  build-arm64:
+    name: Build arm64
+    needs: resolve
+    if: needs.resolve.outputs.build == 'true'
+    # Native runner, no QEMU emulation.
+    runs-on: [linux, arm64]
+    timeout-minutes: 180
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: build
+        uses: ./.forgejo/actions/build-arch
         with:
-          driver: docker
-
-      - name: Build and push ${{ matrix.arch }}
-        uses: docker/build-push-action@v6
-        with:
-          context: build/mastodon
-          platforms: linux/${{ matrix.arch }}
-          push: true
-          provenance: false
-          tags: ${{ env.IMAGE }}:${{ needs.resolve.outputs.build_tag }}-${{ matrix.arch }}
-          build-args: |
-            SOURCE_COMMIT=${{ needs.resolve.outputs.mastodon_commit }}
-          labels: |
-            org.opencontainers.image.title=mastodon-bird-ui
-            org.opencontainers.image.description=Mastodon ${{ needs.resolve.outputs.mastodon_version }} with Mastodon Bird UI ${{ needs.resolve.outputs.birdui_label }}
-            org.opencontainers.image.version=${{ needs.resolve.outputs.build_tag }}
-            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            com.squarecows.mastodon.version=${{ needs.resolve.outputs.mastodon_version }}
-            com.squarecows.mastodon.commit=${{ needs.resolve.outputs.mastodon_commit }}
-            com.squarecows.birdui.version=${{ needs.resolve.outputs.birdui_label }}
-            com.squarecows.birdui.commit=${{ needs.resolve.outputs.birdui_commit }}
-
-      - name: Prune old build cache
-        if: always()
-        run: docker builder prune --force --filter until=336h || true
+          arch: arm64
+          image: ${{ env.IMAGE }}
+          mastodon_version: ${{ needs.resolve.outputs.mastodon_version }}
+          mastodon_commit: ${{ needs.resolve.outputs.mastodon_commit }}
+          birdui_label: ${{ needs.resolve.outputs.birdui_label }}
+          birdui_commit: ${{ needs.resolve.outputs.birdui_commit }}
+          build_tag: ${{ needs.resolve.outputs.build_tag }}
+          birdui_options: ${{ vars.BIRDUI_OPTIONS || '--default --variations' }}
+          dockerhub_username: ${{ vars.DOCKERHUB_USERNAME }}
+          dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
 
   publish:
     name: Publish multi-arch image
-    needs: [resolve, build]
+    needs: [resolve, build-amd64, build-arm64]
     runs-on: [linux, amd64]
     steps:
       - name: Set up Docker Buildx
@@ -150,10 +141,14 @@ jobs:
           SRC: ${{ env.IMAGE }}:${{ needs.resolve.outputs.build_tag }}
         run: |
           set -euo pipefail
+          AMD64='${{ needs.build-amd64.outputs.digest }}'
+          ARM64='${{ needs.build-arm64.outputs.digest }}'
+          [ -n "$AMD64" ] && [ -n "$ARM64" ] || { echo "::error::missing digest (amd64='$AMD64' arm64='$ARM64')"; exit 1; }
           args=()
           IFS=',' read -ra tags <<< "$TAGS"
           for t in "${tags[@]}"; do args+=(--tag "$t"); done
-          docker buildx imagetools create "${args[@]}" "${SRC}-amd64" "${SRC}-arm64"
+          docker buildx imagetools create "${args[@]}" \
+            "${IMAGE}@${AMD64}" "${IMAGE}@${ARM64}"
           docker buildx imagetools inspect "$SRC"
           {
             echo "### Published"

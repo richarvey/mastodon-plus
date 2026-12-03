@@ -28,8 +28,7 @@ docker pull richarvey/mastodon-bird-ui:latest
 | `v5.0.0` | That Mastodon version, rebuilt whenever Bird UI has a new release |
 | `v5.0.0-birdui-5.0.0-2026-12-02` | One exact Mastodon + Bird UI pair. Never changes, so it's the safest tag to pin in production |
 
-You will also see `…-amd64` and `…-arm64` tags. These are single-architecture
-intermediates that the multi-arch tags are made from; you don't need them.
+Every tag is multi-arch: Docker pulls the right architecture automatically.
 
 ## What's in the image
 
@@ -114,9 +113,10 @@ Builds run in Forgejo Actions on
 2. **Build** ([`scripts/prepare-source.sh`](scripts/prepare-source.sh)). On an
    amd64 runner and an arm64 runner at once: fetch both projects at the exact
    commits found in step 1, run rolle's install script, and build Mastodon's
-   Dockerfile. There is no emulation, and Docker's layer cache stays on each
-   runner, so a Bird UI-only update rebuilds quickly.
-3. **Publish**. Merge the two builds into one multi-arch image and push the
+   Dockerfile. There is no emulation. Each image is pushed untagged (by
+   digest), and the layer cache is kept on each runner, so a Bird UI-only
+   update rebuilds quickly.
+3. **Publish**. Join the two digests into one multi-arch image and push the
    tags.
 
 ### When it runs
@@ -142,7 +142,8 @@ Set in the repository's **Settings > Actions**:
 | Variable | `BIRDUI_OPTIONS` | Optional. Flags for rolle's install script. Default `--default --variations`; use `--variations` to keep stock Mastodon as the default theme |
 
 The workflow runs on runners labelled `linux` + `amd64` and `linux` + `arm64`
-that execute jobs on the host, with Docker and buildx installed.
+that execute jobs on the host, with Docker and buildx installed. Build cache is
+kept in `/var/tmp/mastodon-bird-ui-buildcache` on each runner.
 
 ## Building it yourself
 

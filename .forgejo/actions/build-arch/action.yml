@@ -1,0 +1,91 @@
+name: Build one architecture
+description: >-
+  Fetch Mastodon, install Bird UI, build for one platform and push the image
+  by digest only (no tag). The publish job joins the digests into the
+  multi-arch tags.
+
+inputs:
+  arch:
+    description: amd64 or arm64
+    required: true
+  image:
+    description: Docker Hub image, e.g. richarvey/mastodon-bird-ui
+    required: true
+  mastodon_version:
+    required: true
+  mastodon_commit:
+    required: true
+  birdui_label:
+    required: true
+  birdui_commit:
+    required: true
+  build_tag:
+    required: true
+  birdui_options:
+    description: Flags for install-to-mastodon.sh
+    required: true
+  dockerhub_username:
+    required: true
+  dockerhub_token:
+    required: true
+  cache_dir:
+    description: Persistent BuildKit cache folder on the runner host
+    required: false
+    default: /var/tmp/mastodon-bird-ui-buildcache
+
+outputs:
+  digest:
+    description: Digest of the pushed single-platform image
+    value: ${{ steps.build.outputs.digest }}
+
+runs:
+  using: composite
+  steps:
+    - name: Fetch Mastodon and install Bird UI
+      shell: bash
+      env:
+        BIRDUI_OPTIONS: ${{ inputs.birdui_options }}
+      run: bash scripts/prepare-source.sh "${{ inputs.mastodon_commit }}" "${{ inputs.birdui_commit }}" build
+
+    - name: Log in to Docker Hub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ inputs.dockerhub_username }}
+        password: ${{ inputs.dockerhub_token }}
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    # The builder container is thrown away after each run, so the layer cache
+    # (ffmpeg, libvips, gems...) is kept in a folder on the runner host. A
+    # Bird UI-only update then mostly re-runs the asset build.
+    - name: Build and push linux/${{ inputs.arch }} by digest
+      id: build
+      uses: docker/build-push-action@v6
+      with:
+        context: build/mastodon
+        platforms: linux/${{ inputs.arch }}
+        provenance: false
+        outputs: type=image,name=docker.io/${{ inputs.image }},push-by-digest=true,name-canonical=true,push=true
+        cache-from: type=local,src=${{ inputs.cache_dir }}/${{ inputs.arch }}
+        cache-to: type=local,dest=${{ inputs.cache_dir }}/${{ inputs.arch }}-new,mode=max
+        build-args: |
+          SOURCE_COMMIT=${{ inputs.mastodon_commit }}
+        labels: |
+          org.opencontainers.image.title=mastodon-bird-ui
+          org.opencontainers.image.description=Mastodon ${{ inputs.mastodon_version }} with Mastodon Bird UI ${{ inputs.birdui_label }}
+          org.opencontainers.image.version=${{ inputs.build_tag }}
+          org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          org.opencontainers.image.revision=${{ github.sha }}
+          com.squarecows.mastodon.version=${{ inputs.mastodon_version }}
+          com.squarecows.mastodon.commit=${{ inputs.mastodon_commit }}
+          com.squarecows.birdui.version=${{ inputs.birdui_label }}
+          com.squarecows.birdui.commit=${{ inputs.birdui_commit }}
+
+    # cache-to writes a fresh copy; swap it in so the cache does not grow
+    # forever with layers that are no longer used.
+    - name: Rotate build cache
+      shell: bash
+      run: |
+        rm -rf "${{ inputs.cache_dir }}/${{ inputs.arch }}"
+        mv "${{ inputs.cache_dir }}/${{ inputs.arch }}-new" "${{ inputs.cache_dir }}/${{ inputs.arch }}"
