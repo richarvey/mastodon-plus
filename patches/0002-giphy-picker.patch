@@ -92,10 +92,10 @@ index 6f89f48..f24a493 100644
          icon={ChartBarHorizontalIcon}
 diff --git a/app/javascript/mastodon/features/compose/components/giphy.module.scss b/app/javascript/mastodon/features/compose/components/giphy.module.scss
 new file mode 100644
-index 0000000..6708c0e
+index 0000000..3ca9bbd
 --- /dev/null
 +++ b/app/javascript/mastodon/features/compose/components/giphy.module.scss
-@@ -0,0 +1,101 @@
+@@ -0,0 +1,106 @@
 +// SPDX-License-Identifier: MIT
 +// Copyright (c) 2026 Ric Harvey
 +
@@ -185,6 +185,11 @@ index 0000000..6708c0e
 +  &:focus-visible {
 +    background: var(--color-bg-secondary);
 +  }
++
++  &:disabled {
++    cursor: progress;
++    opacity: 0.7;
++  }
 +}
 +
 +.attribution {
@@ -199,10 +204,10 @@ index 0000000..6708c0e
 +}
 diff --git a/app/javascript/mastodon/features/compose/components/giphy.tsx b/app/javascript/mastodon/features/compose/components/giphy.tsx
 new file mode 100644
-index 0000000..337d302
+index 0000000..f1b0110
 --- /dev/null
 +++ b/app/javascript/mastodon/features/compose/components/giphy.tsx
-@@ -0,0 +1,310 @@
+@@ -0,0 +1,322 @@
 +// SPDX-License-Identifier: MIT
 +// Copyright (c) 2026 Ric Harvey
 +//
@@ -471,7 +476,7 @@ index 0000000..337d302
 +          </div>
 +        )}
 +
-+        {loading && (
++        {loading && results.length === 0 && (
 +          <div className={classes.status}>
 +            <CircularProgress size={32} strokeWidth={3} role='none' />
 +          </div>
@@ -492,9 +497,21 @@ index 0000000..337d302
 +          </p>
 +        )}
 +
-+        {!loading && nextOffset !== null && results.length > 0 && (
-+          <button type='button' className={classes.more} onClick={handleMore}>
-+            <FormattedMessage id='giphy.more' defaultMessage='Load more' />
++        {/* Stays mounted while the next page loads: if the clicked button
++            left the page, the popover would treat the click as outside it
++            and close. */}
++        {nextOffset !== null && results.length > 0 && (
++          <button
++            type='button'
++            className={classes.more}
++            onClick={handleMore}
++            disabled={loading}
++          >
++            {loading ? (
++              <FormattedMessage id='giphy.loading' defaultMessage='Loading…' />
++            ) : (
++              <FormattedMessage id='giphy.more' defaultMessage='Load more' />
++            )}
 +          </button>
 +        )}
 +      </div>
