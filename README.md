@@ -1,9 +1,5 @@
 <h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="assets/logo-light.svg">
-    <img alt="mastodon-plus" src="assets/logo-light.svg" width="424">
-  </picture>
+  <img alt="mastodon-plus" src="assets/logo.svg" width="426">
 </h1>
 
 **Mastodon, plus a few extras.** `mastodon-plus` is a ready-to-run Docker
