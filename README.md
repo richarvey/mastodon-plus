@@ -108,8 +108,14 @@ Then recreate `web` and `sidekiq` so they pick it up; no rebuild needed:
 docker compose up -d --force-recreate web sidekiq
 ```
 
-The web UI's counter and apps follow it automatically, as they read the limit
-from the server. Leave it unset (or set something invalid) for 500. The limit
+The new limit is enforced straight away. The web UI's counter and apps read it
+from the server's instance info, which Mastodon caches for a few minutes, so
+they can show the old limit briefly. To update it immediately, clear
+Mastodon's cache (this leaves Sidekiq's queues alone), then reload the page:
+
+```bash
+docker compose run --rm web bin/tootctl cache clear
+``` Leave it unset (or set something invalid) for 500. The limit
 applies to your users' posts; other servers show long posts in full.
 
 ### Requirements
