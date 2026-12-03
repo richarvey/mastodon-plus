@@ -2,6 +2,16 @@
   <img alt="mastodon-plus" src="assets/logo.svg" width="426">
 </h1>
 
+<p align="center">
+  <a href="https://code.squarecows.com/ric/mastodon-plus/actions?workflow=build.yml"><img alt="Build status" src="https://code.squarecows.com/ric/mastodon-plus/badges/workflows/build.yml/badge.svg?branch=main&amp;label=build"></a>
+  <a href="https://hub.docker.com/r/richarvey/mastodon-plus"><img alt="Docker pulls" src="https://img.shields.io/docker/pulls/richarvey/mastodon-plus?logo=docker&amp;logoColor=white"></a>
+  <a href="https://hub.docker.com/r/richarvey/mastodon-plus/tags"><img alt="Mastodon version" src="https://img.shields.io/docker/v/richarvey/mastodon-plus?sort=semver&amp;logo=mastodon&amp;logoColor=white&amp;label=mastodon&amp;color=6364FF"></a>
+  <a href="https://hub.docker.com/r/richarvey/mastodon-plus/tags"><img alt="Image size" src="https://img.shields.io/docker/image-size/richarvey/mastodon-plus/latest?logo=docker&amp;logoColor=white"></a>
+  <img alt="Platforms: amd64 and arm64" src="https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue">
+  <a href="https://code.squarecows.com/ric/mastodon-plus/src/branch/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="https://github.com/rollecode/mastodon-bird-ui"><img alt="Theme: Mastodon Bird UI" src="https://img.shields.io/badge/theme-Mastodon%20Bird%20UI-1d9bf0"></a>
+</p>
+
 **Mastodon, plus a few extras.** `mastodon-plus` is a ready-to-run Docker
 image of [Mastodon](https://github.com/mastodon/mastodon) with
 [@rolle](https://mementomori.social/@rolle)'s
