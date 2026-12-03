@@ -12,8 +12,9 @@ key never reaches browsers:
 The chosen GIF becomes an ordinary attachment (Mastodon shows it as a
 looping "GIF" video), so it federates and displays everywhere. Optional
 GIPHY_RATING (g, pg, pg-13, r; default pg-13). Rate limited per user.
-Browsers load GIPHY preview images directly, so the CSP gains
-https://*.giphy.com for images when enabled.
+Browsers load GIPHY preview images directly, so when enabled the CSP gains
+https://*.giphy.com in img-src, and in connect-src because Mastodon's
+service worker re-fetches images itself.
 
 Existing files touched: footer.tsx (the button), initial_state_serializer.rb
 (tells the web app whether GIPHY is on). Everything else is new files.
@@ -655,10 +656,10 @@ index 9a3d2a2..9832760 100644
        store[:display_media] = Setting.display_media
 diff --git a/config/initializers/giphy.rb b/config/initializers/giphy.rb
 new file mode 100644
-index 0000000..f7ce2e1
+index 0000000..10da597
 --- /dev/null
 +++ b/config/initializers/giphy.rb
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,40 @@
 +# frozen_string_literal: true
 +
 +# SPDX-License-Identifier: MIT
@@ -668,10 +669,13 @@ index 0000000..f7ce2e1
 +# GIPHY_API_KEY is set in the environment.
 +
 +if ENV.fetch('GIPHY_API_KEY', '').strip.present?
-+  # Let browsers show GIPHY's preview images in the picker. Downloads of the
-+  # chosen GIF happen on the server, so nothing else needs to be allowed.
++  # Let browsers show GIPHY's preview images in the picker. Mastodon's
++  # service worker intercepts image requests and re-fetches them itself,
++  # which falls under connect-src, so GIPHY's media hosts need both. The
++  # chosen GIF itself is downloaded by the server.
 +  if (policy = Rails.application.config.content_security_policy)
 +    policy.img_src(*policy.directives['img-src'], 'https://*.giphy.com')
++    policy.connect_src(*policy.directives['connect-src'], 'https://*.giphy.com')
 +  end
 +
 +  # Prepended so they come before Mastodon's catch-all route.
