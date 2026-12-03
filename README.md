@@ -1,120 +1,185 @@
-# docker-mastodon-bird-ui
+# Mastodon with Bird UI
 
-Docker images of [Mastodon](https://github.com/mastodon/mastodon) with the
-**Mastodon Bird UI** theme by [@rolle](https://mementomori.social/@rolle)
-(be sure to give them a follow) built in as a site theme. Bird UI makes
-Mastodon feel like the good old days of Twitter. Theme details:
-[rollecode/mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui).
+Ready-to-run Docker images of [Mastodon](https://github.com/mastodon/mastodon)
+with [Mastodon Bird UI](https://github.com/rollecode/mastodon-bird-ui) built in
+as a site theme. Bird UI is by [@rolle](https://mementomori.social/@rolle) (be
+sure to give them a follow) and gives Mastodon a clean, familiar,
+Twitter-style layout on desktop and mobile.
 
-The image is the official Mastodon image, built from the upstream release
-source with nothing changed except what rolle's own
-[`install-to-mastodon.sh`](https://github.com/rollecode/mastodon-bird-ui/blob/main/scripts/install-to-mastodon.sh)
-does: add the theme files, register the themes in `config/themes.yml`, and
-name them in the English and Finnish locales.
+![Mastodon Bird UI on desktop and mobile, the desktop view split between dark and light mode](img/hero.png)
 
-![The Bird UI Theme](./img/full.png)
+<sub>Screenshot from [rollecode/mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui), MIT licensed.</sub>
 
-## Using the image
+- **Drop-in replacement** for the official `ghcr.io/mastodon/mastodon` image
+- **Multi-arch**: `linux/amd64` and `linux/arm64`, both built natively
+- **Always current**: new Mastodon and Bird UI releases are built automatically
+
+## Quick start
 
 ```bash
 docker pull richarvey/mastodon-bird-ui:latest
 ```
 
-Images are multi-arch (`linux/amd64` and `linux/arm64`).
+### Tags
 
-| Tag | Meaning |
-|-----|---------|
-| `latest` | Newest Mastodon release with the newest Bird UI release |
-| `v5.0.0` | That Mastodon release with the newest Bird UI built for it |
-| `v5.0.0-birdui-5.0.0-2026-12-02` | Exact pair, never changes. Also how the scheduled check knows this pair is already built |
-| `…-amd64`, `…-arm64` | Single-arch build intermediates, used to make the above |
+| Tag | What you get |
+|-----|--------------|
+| `latest` | The newest Mastodon release with the newest Bird UI release |
+| `v5.0.0` | That Mastodon version, rebuilt whenever Bird UI has a new release |
+| `v5.0.0-birdui-5.0.0-2026-12-02` | One exact Mastodon + Bird UI pair. Never changes, so it's the safest tag to pin in production |
 
-Bird UI is the server's **default theme**, and its Ultra accessible variants
-are offered too. Stock Mastodon stays available as "Mastodon" in
-Preferences > Appearance.
+You will also see `…-amd64` and `…-arm64` tags. These are single-architecture
+intermediates that the multi-arch tags are made from; you don't need them.
 
-![Screenshot of the preferences/appearances screen](./img/preferences.png)
+## What's in the image
+
+The image is Mastodon's own Dockerfile, built from the upstream release
+source. The only change is what rolle's
+[`install-to-mastodon.sh`](https://github.com/rollecode/mastodon-bird-ui/blob/main/scripts/install-to-mastodon.sh)
+does: add the Bird UI styles, register them in `config/themes.yml`, and name
+them in the English and Finnish locales.
+
+Your users choose a theme in **Preferences > Appearance**:
+
+| Theme | Notes |
+|-------|-------|
+| **Mastodon Bird UI** | The server default. Follows each user's light or dark mode |
+| Mastodon Bird UI (Ultra accessible) | Built for people with serious vision impairment |
+| Mastodon Bird UI (Ultra accessible Plus+) | As above, with even larger text |
+| Mastodon | Stock Mastodon, for anyone who prefers it |
+
+## Running it
 
 ### Docker Compose
 
-Take the `docker-compose.yml` from the
-[Mastodon release](https://github.com/mastodon/mastodon/releases) you run and
-change the image of the **`web`** and **`sidekiq`** services only:
+Start from the `docker-compose.yml` in the
+[Mastodon release](https://github.com/mastodon/mastodon/releases) you are
+running and change the image of the **`web`** and **`sidekiq`** services:
 
 ```yaml
+services:
   web:
     image: richarvey/mastodon-bird-ui:v5.0.0
-    # ...
+    # ...rest unchanged
+
   sidekiq:
     image: richarvey/mastodon-bird-ui:v5.0.0
-    # ...
+    # ...rest unchanged
+
   streaming:
     # Bird UI does not touch the streaming server: keep the upstream image
     image: ghcr.io/mastodon/mastodon-streaming:v5.0.0
 ```
 
-Keep the Mastodon version of `web`, `sidekiq` and `streaming` the same.
+Keep `web`, `sidekiq` and `streaming` on the same Mastodon version.
+
+### Switching from the official image
+
+The image is a like-for-like swap: same paths, user, ports and commands, so
+your `.env.production` and volumes need no changes. Follow the
+[Mastodon release notes](https://github.com/mastodon/mastodon/releases) for
+each upgrade as usual, including any database migrations:
+
+```bash
+docker compose run --rm web bundle exec rails db:migrate
+```
+
+### Requirements
+
+Bird UI 5 needs **Mastodon 5.0 or newer**, so images are built for Mastodon
+5.x onwards. Images for Mastodon 4.x came from the previous manual build
+process and are not rebuilt.
 
 ## How the images are built
 
-Everything runs in Forgejo Actions:
-[`.forgejo/workflows/build.yml`](.forgejo/workflows/build.yml).
+Builds run in Forgejo Actions on
+[code.squarecows.com](https://code.squarecows.com/ric/docker-mastodon-bird-ui)
+([`.forgejo/workflows/build.yml`](.forgejo/workflows/build.yml)):
 
-1. **Check upstream** ([`scripts/resolve-versions.sh`](scripts/resolve-versions.sh)):
-   finds the newest stable Mastodon release (`vX.Y.Z` tag, no rc/beta) and the
-   newest stable Bird UI release for that Mastodon major version
-   (e.g. `5.0.0-2026-12-02`), then asks Docker Hub whether
-   `v<mastodon>-birdui-<birdui>` already exists. If it does, the run stops.
-2. **Build** ([`scripts/prepare-source.sh`](scripts/prepare-source.sh)): on a
-   native amd64 runner and a native arm64 runner at the same time, fetch both
-   sources at the resolved commits, run rolle's install script, and build
-   Mastodon's own Dockerfile. Each pushes a `-amd64` or `-arm64` tag.
-3. **Publish**: merge the two into one multi-arch image and push all the tags.
+```
+ every 3 hours ──► check upstream ──► already on Docker Hub? ──► yes: stop
+                                                │
+                                                no
+                                                ▼
+                        build amd64 (native) ║ build arm64 (native)
+                                                ▼
+                          merge into one multi-arch image, push tags
+```
+
+1. **Check upstream** ([`scripts/resolve-versions.sh`](scripts/resolve-versions.sh)).
+   Find the newest stable Mastodon release (`vX.Y.Z`, no release candidates)
+   and the newest stable Bird UI release for that Mastodon major version.
+   If the `<mastodon>-birdui-<birdui>` tag is already on Docker Hub, there is
+   nothing to do.
+2. **Build** ([`scripts/prepare-source.sh`](scripts/prepare-source.sh)). On an
+   amd64 runner and an arm64 runner at once: fetch both projects at the exact
+   commits found in step 1, run rolle's install script, and build Mastodon's
+   Dockerfile. There is no emulation, and Docker's layer cache stays on each
+   runner, so a Bird UI-only update rebuilds quickly.
+3. **Publish**. Merge the two builds into one multi-arch image and push the
+   tags.
 
 ### When it runs
 
-* **Every 3 hours** on a schedule. A new Mastodon release or a new Bird UI
-  release gives a tag that is not on Docker Hub yet, so it gets built. No new
-  release means the run ends after the version check.
-* **On push to `main`** when the workflow or scripts change.
-* **By hand**: Actions > *Build Mastodon Bird UI* > *Run workflow*. Here you
-  can choose a Mastodon tag, a Bird UI tag/branch/commit, and force a rebuild
-  of something already published.
+- **On a schedule**, every 3 hours. A new Mastodon *or* Bird UI release
+  produces a tag that does not exist yet, so it gets built. Otherwise the run
+  stops after the version check.
+- **On push to `main`** when the workflow or scripts change.
+- **By hand**: *Actions > Build Mastodon Bird UI > Run workflow*. You can pick
+  a Mastodon tag, a Bird UI tag/branch/commit, and force a rebuild of
+  something already published.
 
-### Settings
+### Configuration
 
-In the repository's *Settings > Actions*:
+Set in the repository's **Settings > Actions**:
 
-| Kind | Name | Value |
-|------|------|-------|
+| Type | Name | Purpose |
+|------|------|---------|
 | Secret | `DOCKERHUB_TOKEN` | Docker Hub access token with Read & Write |
 | Variable | `DOCKERHUB_USERNAME` | Docker Hub user, e.g. `richarvey` |
-| Variable | `DOCKERHUB_IMAGE` | Optional. Default `richarvey/mastodon-bird-ui` |
-| Variable | `BIRDUI_TRACK` | Optional. `release` (default) or `main` to rebuild on every Bird UI commit |
-| Variable | `BIRDUI_OPTIONS` | Optional. Flags for `install-to-mastodon.sh`. Default `--default --variations`. Set to `--variations` to keep stock Mastodon as the default theme |
+| Variable | `DOCKERHUB_IMAGE` | Optional. Image to push. Default `richarvey/mastodon-bird-ui` |
+| Variable | `BIRDUI_TRACK` | Optional. `release` (default), or `main` to rebuild on every Bird UI commit |
+| Variable | `BIRDUI_OPTIONS` | Optional. Flags for rolle's install script. Default `--default --variations`; use `--variations` to keep stock Mastodon as the default theme |
 
-The workflow expects runners labelled `linux` + `amd64` and `linux` + `arm64`
-that run jobs on the host, with Docker (and buildx) installed.
+The workflow runs on runners labelled `linux` + `amd64` and `linux` + `arm64`
+that execute jobs on the host, with Docker and buildx installed.
 
 ## Building it yourself
 
-You need git, curl, and Docker with buildx.
+You need `git`, `curl`, and Docker with buildx.
 
 ```bash
-./build.sh                # build newest Mastodon + Bird UI for this machine
-PUSH=true IMAGE=you/mastodon-bird-ui ./build.sh   # multi-arch, push to your repo
+git clone https://code.squarecows.com/ric/docker-mastodon-bird-ui.git
+cd docker-mastodon-bird-ui
+
+# Newest Mastodon + Bird UI, for this machine's architecture
+./build.sh
+
+# Both architectures, pushed to your own repository (docker login first;
+# the architecture that isn't native is emulated with QEMU, which is slow)
+PUSH=true IMAGE=you/mastodon-bird-ui ./build.sh
 ```
 
-To get just the patched source tree, for example to build it some other way:
+`build.sh` takes the same settings as the workflow as environment variables,
+e.g. `MASTODON_VERSION=v5.0.0` or `BIRDUI_REF=main`.
+
+If you only want the patched source tree, to build it some other way:
 
 ```bash
 scripts/prepare-source.sh v5.0.0 5.0.0-2026-12-02 build
-# result: build/mastodon
+# patched source is now in build/mastodon
 ```
 
 ## Translations
 
-The theme names come from rolle's install script, which names them in English
-and Finnish. For other languages, contribute upstream to
-[mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui), so every
+rolle's install script names the themes in English and Finnish only. To add
+another language, contribute it upstream to
+[mastodon-bird-ui](https://github.com/rollecode/mastodon-bird-ui) so every
 Bird UI install benefits.
+
+## Credits
+
+- [Mastodon](https://github.com/mastodon/mastodon), AGPL-3.0
+- [Mastodon Bird UI](https://github.com/rollecode/mastodon-bird-ui) by Roni
+  Laukkarinen ([@rolle](https://mementomori.social/@rolle)), MIT. If you
+  enjoy it, consider [sponsoring rolle](https://github.com/sponsors/ronilaukkarinen).
