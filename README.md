@@ -40,6 +40,10 @@ them in the English and Finnish locales. The build also gives every other
 language that names its themes the English Bird UI names, so no language
 shows two themes both called "Mastodon".
 
+One more change, not related to the theme: the post character limit can be
+set in `.env.production` (see [Post character limit](#post-character-limit)).
+Left unset, it stays at Mastodon's 500.
+
 Your users choose a theme in **Preferences > Appearance**:
 
 | Theme | Notes |
@@ -84,6 +88,26 @@ each upgrade as usual, including any database migrations:
 ```bash
 docker compose run --rm web bundle exec rails db:migrate
 ```
+
+### Post character limit
+
+Mastodon's 500-character limit is hardcoded upstream. In this image it is read
+from `MAX_TOOT_CHARS` when Mastodon starts (the same name glitch-soc uses):
+
+```bash
+# .env.production
+MAX_TOOT_CHARS=1000
+```
+
+Then recreate `web` and `sidekiq` so they pick it up; no rebuild needed:
+
+```bash
+docker compose up -d --force-recreate web sidekiq
+```
+
+The web UI's counter and apps follow it automatically, as they read the limit
+from the server. Leave it unset (or set something invalid) for 500. The limit
+applies to your users' posts; other servers show long posts in full.
 
 ### Requirements
 

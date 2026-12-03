@@ -60,6 +60,18 @@ for file in "$LOCALES"/*.yml; do
   echo "Theme names set in $(basename "$file")"
 done
 
+# Make the post character limit configurable at boot: MAX_TOOT_CHARS in
+# .env.production (same name as glitch-soc), 500 when unset or invalid.
+# The web UI and apps read the limit from the instance API, so this one line
+# is all that changes. Fail loudly if upstream moves it.
+VALIDATOR="$WORKDIR/mastodon/app/validators/status_length_validator.rb"
+if ! grep -q "^  MAX_CHARS = 500$" "$VALIDATOR"; then
+  echo "::error::MAX_CHARS = 500 not found in status_length_validator.rb; update the MAX_TOOT_CHARS patch" >&2
+  exit 1
+fi
+sed -i "s/^  MAX_CHARS = 500$/  MAX_CHARS = ENV.fetch('MAX_TOOT_CHARS', '500').to_i.then { |n| n.positive? ? n : 500 }/" "$VALIDATOR"
+echo "Post character limit now read from MAX_TOOT_CHARS (default 500)"
+
 echo
 echo "Patched files:"
 git -C "$WORKDIR/mastodon" status --short
